@@ -105,6 +105,13 @@ html[dir="rtl"] .subj-label{letter-spacing:0}
 .subj-chip b{font:700 9.5px/1 var(--mono);color:var(--muted);transition:color .2s}
 .subj-chip[aria-pressed="true"]{color:var(--teal);border-color:rgba(46,230,197,.45);background:rgba(46,230,197,.12);box-shadow:0 0 20px -12px rgba(46,230,197,.9)}
 .subj-chip[aria-pressed="true"] b{color:rgba(46,230,197,.7)}
+.pace-chip{
+  display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:11px;cursor:pointer;
+  border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--ink2);
+  font:600 12.5px/1 var(--sans);transition:transform .15s var(--ease),background .2s,border-color .2s,color .2s;
+}
+.pace-chip:active{transform:scale(.97)}
+.pace-chip[aria-pressed="true"]{color:var(--teal);border-color:rgba(46,230,197,.45);background:rgba(46,230,197,.12);box-shadow:0 0 20px -12px rgba(46,230,197,.9)}
 .end-subj{font:600 11.5px/1 var(--sans);padding:6px 11px;border-radius:99px;color:var(--teal);background:rgba(46,230,197,.09);border:1px solid rgba(46,230,197,.22)}
 .disclaimer{margin:0 0 12px;font-size:11px;line-height:1.55;color:var(--muted);opacity:.72;text-align:center}
 .how-row{display:flex;align-items:center;gap:11px;font-size:13px;color:var(--ink2);line-height:1.4}
@@ -176,6 +183,8 @@ html[dir="rtl"] .subj-label{letter-spacing:0}
 .icon-btn:active{transform:scale(.94)}
 .icon-btn[aria-pressed="true"]{color:var(--teal);border-color:rgba(46,230,197,.35)}
 .timer{height:4px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden;margin:12px 0 14px;position:relative}
+#s-play.no-timer .timer{display:none}
+#s-play.no-timer .stage{padding-top:8px}
 .timer-fill{
   height:100%;width:100%;border-radius:99px;transform-origin:left center;
   background:linear-gradient(90deg,#17c3a8,#5df0d5);
@@ -367,6 +376,10 @@ html[dir="rtl"] .ring-mid span{letter-spacing:0}
       <div class="subj">
         <div class="subj-label" data-i18n="chooseSubject">المادة</div>
         <div class="subj-row" id="subjRow"></div>
+      </div>
+      <div class="subj">
+        <div class="subj-label" data-i18n="pace">الوقت</div>
+        <div class="subj-row" id="paceRow"></div>
       </div>
     </div>
     <p class="disclaimer" data-i18n="disclaimer">لعبة تعليمية للتسلية. مش بديل عن استشارة طبيب.</p>
@@ -746,6 +759,10 @@ var CASES = [
       subtitle:"اقرأ الحالة، واختر الإجابة الصح قبل ما الوقت يخلص. عندك ٣ قلوب بس.",
       best:"أفضل نتيجة", cases:"حالة", subjects:"مواد",
       chooseSubject:"المادة",
+      pace:"الوقت",
+      none:"بدون وقت",
+      relaxed:"مريح",
+      fast:"سريع",
       allSubjects:"كل المواد",
       how1:"٣ قلوب. الغلطة أو انتهاء الوقت بياخد قلب.",
       how2:"إجابات صح ورا بعض ترفع المضاعف وتزوّد النقط.",
@@ -764,6 +781,10 @@ var CASES = [
       subtitle:"Read the case and pick the right answer before the clock runs out. You only get three hearts.",
       best:"Best score", cases:"cases", subjects:"subjects",
       chooseSubject:"Subject",
+      pace:"Pace",
+      none:"No timer",
+      relaxed:"Relaxed",
+      fast:"Fast",
       allSubjects:"All subjects",
       how1:"3 hearts. A wrong answer or a timeout costs one.",
       how2:"Correct answers in a row raise the multiplier.",
@@ -779,18 +800,26 @@ var CASES = [
     }
   };
 
-  var KEY_BEST = "diagnoseMe.best.v3.", KEY_SUBJECT = "diagnoseMe.subject.v1", KEY_COMBO = "diagnoseMe.combo.v1", KEY_SND = "diagnoseMe.sound.v1";
-  var HEARTS = 3, BASE_TIME = 20, MIN_TIME = 10, REVEAL_MS = 3200;
+  var KEY_BEST = "diagnoseMe.best.v3.", KEY_SUBJECT = "diagnoseMe.subject.v1", KEY_PACE = "diagnoseMe.pace.v1", KEY_COMBO = "diagnoseMe.combo.v1", KEY_SND = "diagnoseMe.sound.v1";
+  var HEARTS = 3, REVEAL_MS = 3200;
+  /* seconds per word of the vignette, plus fixed thinking time, per pace */
+  var PACE = {
+    none:    null,
+    relaxed: { wps: 2.0, base: 8, per: 0.12, min: 20 },
+    fast:    { wps: 3.0, base: 5, per: 0.06, min: 12 }
+  };
+  var PACE_ORDER = ["none", "relaxed", "fast"];
 
   var S = {
     lang: "ar",
     sound: false,
     subject: "all",
+    pace: "none",
     screen: "start",
     deck: [], idx: 0, cur: null, order: [],
     hearts: HEARTS, score: 0, combo: 0, longest: 0, correctCount: 0,
     mult: 1, answered: false, running: false,
-    t0: 0, dur: BASE_TIME, left: BASE_TIME, raf: 0, revealTimer: 0, lastTick: 99
+    t0: 0, dur: 0, left: 0, raf: 0, revealTimer: 0, lastTick: 99
   };
 
   function load(k, d){ try{ var v = localStorage.getItem(k); return v === null ? d : v; }catch(e){ return d; } }
@@ -800,6 +829,8 @@ var CASES = [
   S.sound = load(KEY_SND, "0") === "1";
   S.subject = load(KEY_SUBJECT, "all");
   if(SUBJECTS.indexOf(S.subject) < 0) S.subject = "all";
+  S.pace = load(KEY_PACE, "none");
+  if(PACE_ORDER.indexOf(S.pace) < 0) S.pace = "none";
 
   /* ---------- sound ---------- */
   var ac = null;
@@ -861,6 +892,7 @@ var CASES = [
     var sndBtns = document.querySelectorAll(".js-sound");
     for(var m = 0; m < sndBtns.length; m++) sndBtns[m].setAttribute("aria-pressed", S.sound ? "true" : "false");
     renderSubjects();
+    renderPace();
     updateChips();
     $("endSubj").textContent = subjectLabel(S.subject);
   }
@@ -884,6 +916,28 @@ var CASES = [
       })(k));
       row.appendChild(b);
     }
+  }
+
+  function renderPace(){
+    var row = $("paceRow");
+    if(!row) return;
+    row.innerHTML = "";
+    PACE_ORDER.forEach(function(k){
+      var b = el("button", "pace-chip");
+      b.type = "button";
+      b.setAttribute("data-k", k);
+      b.setAttribute("aria-pressed", k === S.pace ? "true" : "false");
+      b.textContent = T[S.lang][k];
+      b.addEventListener("click", function(){ selectPace(k); });
+      row.appendChild(b);
+    });
+  }
+
+  function selectPace(k){
+    S.pace = PACE_ORDER.indexOf(k) >= 0 ? k : "none";
+    save(KEY_PACE, S.pace);
+    var chips = document.querySelectorAll(".pace-chip");
+    for(var i = 0; i < chips.length; i++) chips[i].setAttribute("aria-pressed", chips[i].getAttribute("data-k") === S.pace ? "true" : "false");
   }
 
   function updateChips(){
@@ -1010,11 +1064,28 @@ var CASES = [
     if(left <= 0){ stopTimer(); onTimeout(); return; }
     S.raf = requestAnimationFrame(tick);
   }
+  function caseTime(text){
+    var cfg = PACE[S.pace];
+    var words = (text || "").trim().split(/\s+/).length;
+    var t = words / cfg.wps + cfg.base + words * cfg.per;
+    var tighten = Math.min(0.22, (S.idx / 16) * 0.22);
+    t = t * (1 - tighten);
+    return Math.max(cfg.min, Math.round(t));
+  }
   function startTimer(){
-    S.dur = Math.max(MIN_TIME, BASE_TIME - Math.floor(S.idx / 4));
+    if(S.pace === "none"){
+      stopTimer();
+      $("s-play").classList.add("no-timer");
+      $("timer").removeAttribute("data-dur");
+      S.dur = 0; S.left = 0;
+      return;
+    }
+    $("s-play").classList.remove("no-timer");
+    S.dur = caseTime(S.cur ? S.cur.s[S.lang === "ar" ? 1 : 0] : "");
     S.left = S.dur;
     S.lastTick = 99;
     $("timerFill").style.transform = "scaleX(1)";
+    $("timer").setAttribute("data-dur", String(S.dur));
     $("timer").classList.remove("warn", "crit");
     S.t0 = performance.now();
     S.running = true;
@@ -1047,7 +1118,7 @@ var CASES = [
       if(S.combo > S.longest) S.longest = S.combo;
       var prevMult = S.mult;
       S.mult = multFor(S.combo);
-      var timeBonus = Math.round(S.left * 10);
+      var timeBonus = S.pace === "none" ? 0 : Math.round(S.left * 10);
       S.score += (100 + timeBonus) * S.mult;
       paintHud(); bumpScore();
       if(S.mult > prevMult){ popCombo(); sfx("combo"); } else { sfx("right"); }
