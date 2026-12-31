@@ -1,0 +1,20 @@
+<a class="course-card" href="/courses/<%= c.slug %>">
+  <div class="cover" style="--c1:<%= c.cover_a %>;--c2:<%= c.cover_b %>">
+    <%- include('cover-art', { subject: c.subject_slug || 'bio' }) %>
+    <span class="cover-badge"><%= c.price_cents === 0 ? t('course.free') : money(c.price_cents, c.currency) %></span>
+    <span class="cover-subject"><%= pick(c, 'subject') || t('misc.all') %></span>
+  </div>
+  <div class="card-body">
+    <h3 class="card-title"><%= pick(c, 'title') %></h3>
+    <p class="card-summary"><%= pick(c, 'summary') %></p>
+    <div class="card-meta">
+      <span><%- icon('users', 15) %><%= c.student_count %></span>
+      <span><%- icon('play', 15) %><%= c.lecture_count %> <%= t('misc.lectures') %></span>
+      <% if (c.total_seconds) { %><span><%- icon('clock', 15) %><%= humanDur(c.total_seconds) %></span><% } %>
+    </div>
+    <div class="card-foot">
+      <span class="card-teacher"><span class="avatar avatar-xs" style="--h:<%= hueFor(c.teacher_name) %>"><%= initials(c.teacher_name) %></span><%= c.teacher_name %></span>
+      <span class="card-level"><%- icon('chart', 14) %><%= t('level.' + c.level) %></span>
+    </div>
+  </div>
+</a>

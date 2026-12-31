@@ -1,0 +1,28 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+<main class="auth-shell">
+  <div class="auth-card">
+    <div class="auth-mark"><%- brand.logo(44) %></div>
+    <h1><%= t('auth.login.title') %></h1>
+    <p class="muted"><%= t('auth.login.sub') %></p>
+    <% if (locals.error) { %><div class="alert alert-err"><%- icon('info', 16) %><%= error %></div><% } %>
+    <form method="post" action="/login" class="form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="next" value="<%= locals.next || '' %>">
+      <label class="field"><span class="label"><%= t('auth.email') %></span>
+        <input class="input" type="email" name="email" value="<%= locals.email || '' %>" autocomplete="email" required autofocus></label>
+      <label class="field"><span class="label"><%= t('auth.password') %></span>
+        <input class="input" type="password" name="password" autocomplete="current-password" required></label>
+      <button class="btn btn-primary btn-lg btn-block"><%= t('auth.login.cta') %></button>
+    </form>
+    <a class="auth-alt" href="/signup"><%= t('auth.toSignup') %></a>
+    <div class="demo-box">
+      <div class="demo-title"><%- icon('info', 15) %><%= t('auth.demo.title') %></div>
+      <p class="muted small"><%= t('auth.demo.body') %></p>
+      <code>student@alphamed.app · student1234</code>
+      <code>teacher@alphamed.app · teacher1234</code>
+      <code>admin@alphamed.app · admin1234</code>
+    </div>
+  </div>
+</main>
+<%- include('partials/footer') %>

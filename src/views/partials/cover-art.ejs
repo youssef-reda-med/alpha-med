@@ -1,0 +1,35 @@
+<%# Medical line art per subject, drawn inline so there are no external images. %>
+<% const art = (locals.subject || 'bio'); %>
+<svg class="cover-art" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true" fill="none"
+     stroke="rgba(255,255,255,.55)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <radialGradient id="glow-<%= art %>" cx="50%" cy="40%" r="60%">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="320" height="180" fill="url(#glow-<%= art %>)"/>
+  <% if (art === 'anatomy') { %>
+    <path d="M160 24v132" stroke="rgba(255,255,255,.35)"/>
+    <% [0,1,2,3,4,5].forEach(function (i) { %>
+      <path d="M160 <%= 40 + i * 16 %>c-22 6-38 2-46-10M160 <%= 40 + i * 16 %>c22 6 38 2 46-10"/>
+    <% }) %>
+    <path d="M196 34c26 10 40 34 40 62M124 34c-26 10-40 34-40 62" stroke="rgba(255,255,255,.35)"/>
+    <circle cx="160" cy="20" r="7"/>
+  <% } else if (art === 'microbiology') { %>
+    <circle cx="118" cy="78" r="9"/><circle cx="150" cy="60" r="7"/><circle cx="140" cy="104" r="8"/>
+    <circle cx="98" cy="112" r="6"/><circle cx="176" cy="96" r="9"/>
+    <rect x="196" y="52" width="30" height="11" rx="5.5"/><rect x="204" y="96" width="34" height="11" rx="5.5"/>
+    <rect x="188" y="126" width="26" height="10" rx="5"/>
+    <circle cx="150" cy="90" r="58" stroke="rgba(255,255,255,.25)" stroke-dasharray="4 7"/>
+    <path d="M60 40c14-8 30-10 46-6" stroke="rgba(255,255,255,.25)"/>
+  <% } else { %>
+    <path d="M118 22c30 22 30 44 0 66s-30 44 0 66"/>
+    <path d="M202 22c-30 22-30 44 0 66s30 44 0 66"/>
+    <% [0,1,2,3,4].forEach(function (i) { %>
+      <path d="M120 <%= 38 + i * 26 %>h80" stroke="rgba(255,255,255,.42)"/>
+    <% }) %>
+    <circle cx="160" cy="30" r="4" fill="rgba(255,255,255,.55)" stroke="none"/>
+    <circle cx="160" cy="146" r="4" fill="rgba(255,255,255,.55)" stroke="none"/>
+  <% } %>
+</svg>

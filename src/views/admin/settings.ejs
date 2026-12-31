@@ -1,0 +1,37 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<main class="shell page">
+  <%- include('../partials/flash') %>
+  <div class="page-head"><h1><%= t('admin.settings.title') %></h1><p><%= t('admin.settings.sub') %></p></div>
+  <%- include('../partials/admin-nav') %>
+  <form method="post" action="/admin/settings" class="panel form">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <h2 class="panel-title"><%= t('admin.settings.revenueModel') %></h2>
+    <div class="model-pick">
+      <label class="model-opt <%= settings.revenue_model === 'commission' ? 'is-on' : '' %>">
+        <input type="radio" name="revenue_model" value="commission" <%= settings.revenue_model === 'commission' ? 'checked' : '' %>>
+        <strong><%= t('admin.settings.model.commission') %></strong>
+        <em><%= t('admin.settings.model.commissionHint') %></em>
+      </label>
+      <label class="model-opt <%= settings.revenue_model === 'subscription' ? 'is-on' : '' %>">
+        <input type="radio" name="revenue_model" value="subscription" <%= settings.revenue_model === 'subscription' ? 'checked' : '' %>>
+        <strong><%= t('admin.settings.model.subscription') %></strong>
+        <em><%= t('admin.settings.model.subscriptionHint') %></em>
+      </label>
+    </div>
+    <div class="form-grid">
+      <label class="field"><span class="label"><%= t('admin.settings.commission') %></span>
+        <input class="input" type="number" min="0" max="100" name="commission_percent" value="<%= settings.commission_percent %>"></label>
+      <label class="field"><span class="label"><%= t('admin.settings.monthlyFee') %> (<%= settings.currency %>)</span>
+        <input class="input" type="number" min="0" step="0.01" name="teacher_monthly_fee" value="<%= (Number(settings.teacher_monthly_fee) / 100).toFixed(2) %>"></label>
+      <label class="field"><span class="label"><%= t('admin.settings.currency') %></span>
+        <input class="input" name="currency" value="<%= settings.currency %>" maxlength="3"></label>
+      <label class="field"><span class="label"><%= t('admin.table.role') %> — <%= t('app.tagline') %></span>
+        <input class="input" name="platform_name" value="<%= settings.platform_name %>"></label>
+      <label class="check span-2"><input type="checkbox" name="allow_teacher_signup" value="1" <%= settings.allow_teacher_signup === '1' ? 'checked' : '' %>> <%= t('admin.settings.teacherSignup') %></label>
+      <label class="check span-2"><input type="checkbox" name="telegram_enabled" value="1" <%= settings.telegram_enabled === '1' ? 'checked' : '' %>> <%= t('admin.settings.telegram') %> <span class="muted small">(TELEGRAM_ENABLED=true + token in .env)</span></label>
+    </div>
+    <button class="btn btn-primary btn-lg"><%= t('action.save') %></button>
+  </form>
+</main>
+<%- include('../partials/footer') %>

@@ -1,0 +1,7 @@
+<% const okKey = query && query.ok; const errKey = query && query.err; %>
+<% if (okKey) { const msg = tr('toast.' + okKey) || tr('admin.' + okKey) || tr('teacher.' + okKey) || tr('auth.' + okKey) || okKey; %>
+  <div class="toast toast-ok" role="status"><%- icon('checkCircle', 18) %><span><%= msg %></span></div>
+<% } %>
+<% if (errKey) { const msg = tr('toast.' + errKey) || tr('err.' + errKey) || tr('auth.err.' + errKey) || errKey; %>
+  <div class="toast toast-err" role="alert"><%- icon('info', 18) %><span><%= msg %></span></div>
+<% } %>

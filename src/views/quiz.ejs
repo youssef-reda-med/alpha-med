@@ -1,0 +1,38 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+<main class="shell page narrow">
+  <div class="quiz-head">
+    <nav class="crumbs"><a href="/courses/<%= course.slug %>"><%= pick(course, 'title') %></a><%- icon('chevron', 14) %><span><%= t('course.quiz') %></span></nav>
+    <h1><%= pick(quiz, 'title') %></h1>
+    <p class="muted"><%= pick(quiz, 'description') || t('quiz.intro') %></p>
+    <div class="quiz-head-meta">
+      <span class="chip"><%- icon('checkCircle', 15) %><%= t('quiz.questions', { n: quiz.questions.length }) %></span>
+      <span class="chip"><%- icon('medal', 15) %><%= t('quiz.pass', { n: quiz.pass_percent }) %></span>
+      <% if (best !== null) { %><span class="chip chip-ok"><%- icon('star', 15) %><%= t('quiz.best') %>: <%= best %>%</span><% } %>
+    </div>
+  </div>
+
+  <% if (!quiz.questions.length) { %>
+    <div class="empty"><p><%= t('quiz.empty') %></p></div>
+  <% } else { %>
+  <form method="post" action="/courses/<%= course.slug %>/quiz/<%= quiz.id %>" class="quiz-form">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <% quiz.questions.forEach(function (question, i) { %>
+      <fieldset class="quiz-question">
+        <legend><span class="q-num"><%= i + 1 %></span><%= pick(question, 'prompt') %></legend>
+        <div class="options">
+          <% question.options.forEach(function (o, oi) { %>
+            <label class="option">
+              <input type="radio" name="q_<%= question.id %>" value="<%= o.id %>" required>
+              <span class="option-key"><%= String.fromCharCode(65 + oi) %></span>
+              <span class="option-text"><%= pick(o, 'text') %></span>
+            </label>
+          <% }) %>
+        </div>
+      </fieldset>
+    <% }) %>
+    <button class="btn btn-primary btn-lg btn-block"><%= t('quiz.submit') %></button>
+  </form>
+  <% } %>
+</main>
+<%- include('partials/footer') %>

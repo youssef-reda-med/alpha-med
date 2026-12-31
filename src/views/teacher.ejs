@@ -1,0 +1,99 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+<main class="shell page">
+  <%- include('partials/flash') %>
+  <div class="page-head with-action">
+    <div><h1><%= t('teacher.dash.title') %></h1><p><%= t('teacher.dash.sub') %></p></div>
+    <form method="post" action="/studio/new" class="inline-form">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input class="input" type="text" name="title_en" placeholder="<%= t('studio.courseTitle') %>" required>
+      <button class="btn btn-primary"><%- icon('plus', 16) %><%= t('teacher.newCourse') %></button>
+    </form>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat-card"><span class="stat-label"><%= t('teacher.stats.courses') %></span><span class="stat-value"><%= stats.courses %></span><span class="muted small"><%= stats.published %> <%= t('teacher.status.published') %></span></div>
+    <div class="stat-card"><span class="stat-label"><%= t('teacher.stats.students') %></span><span class="stat-value"><%= stats.students %></span></div>
+    <div class="stat-card"><span class="stat-label"><%= t('teacher.earnings.net') %></span><span class="stat-value"><%= money(stats.net) %></span></div>
+    <div class="stat-card"><span class="stat-label"><%= t('teacher.earnings.gross') %></span><span class="stat-value"><%= money(stats.gross) %></span></div>
+  </div>
+
+  <nav class="tabs">
+    <a class="tab is-on" href="#courses"><%= t('teacher.courses') %></a>
+    <a class="tab" href="#students"><%= t('teacher.students.title') %></a>
+    <a class="tab" href="#earnings"><%= t('teacher.earnings.title') %></a>
+  </nav>
+
+  <section class="panel" id="courses">
+    <% if (!courses.length) { %>
+      <div class="empty"><span class="empty-icon"><%- icon('book', 24) %></span><h3><%= t('teacher.noCourses.title') %></h3><p><%= t('teacher.noCourses.body') %></p></div>
+    <% } else { %>
+    <table class="table">
+      <thead><tr><th><%= t('admin.table.course') %></th><th><%= t('admin.table.status') %></th><th><%= t('admin.table.students') %></th><th><%= t('admin.table.price') %></th><th></th></tr></thead>
+      <tbody>
+      <% courses.forEach(function (c) { %>
+        <tr>
+          <td><a class="strong-link" href="/studio/<%= c.id %>"><%= pick(c, 'title') %></a><div class="muted small"><%= pick(c, 'subject') %></div></td>
+          <td><span class="badge badge-<%= c.status %>"><%= t('teacher.status.' + c.status) %></span>
+            <% if (c.status === 'rejected' && c.review_note) { %><div class="muted small"><%= c.review_note %></div><% } %></td>
+          <td><%= c.student_count %></td>
+          <td><%= c.price_cents === 0 ? t('misc.free') : money(c.price_cents, c.currency) %></td>
+          <td class="row-actions">
+            <a class="btn btn-ghost btn-sm" href="/studio/<%= c.id %>"><%- icon('edit', 15) %><%= t('action.edit') %></a>
+            <% if (c.status === 'draft' || c.status === 'rejected') { %>
+              <form method="post" action="/studio/<%= c.id %>/submit"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-outline btn-sm"><%= t('teacher.submit') %></button></form>
+            <% } %>
+          </td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table>
+    <% } %>
+  </section>
+
+  <section class="panel" id="students">
+    <h2 class="panel-title"><%= t('teacher.students.title') %></h2>
+    <% if (!students.length) { %><p class="muted"><%= t('teacher.students.empty') %></p><% } else { %>
+    <table class="table">
+      <thead><tr><th><%= t('admin.table.student') %></th><th><%= t('admin.table.course') %></th><th><%= t('admin.table.progress') %></th><th><%= t('admin.table.date') %></th></tr></thead>
+      <tbody>
+      <% students.forEach(function (s) { const p = pct(s.done, s.total); %>
+        <tr>
+          <td><div class="cell-user"><span class="avatar avatar-xs" style="--h:<%= hueFor(s.name) %>"><%= initials(s.name) %></span><div><div><%= s.name %></div><div class="muted small"><%= s.email %></div></div></div></td>
+          <td><%= pick(s, 'title') %></td>
+          <td><div class="cell-progress"><span class="progress"><i style="width:<%= p %>%"></i></span><span class="muted small"><%= p %>%</span></div></td>
+          <td class="muted small"><%= fmtDate(s.created_at) %></td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table>
+    <% } %>
+  </section>
+
+  <section class="panel" id="earnings">
+    <h2 class="panel-title"><%= t('teacher.earnings.title') %></h2>
+    <p class="muted small">
+      <% if (model === 'subscription') { %><%= t('teacher.earnings.model.subscription', { f: money(monthlyFee) }) %><% } else { %><%= t('teacher.earnings.model.commission', { p: settings.commission_percent }) %><% } %>
+    </p>
+    <% if (model === 'subscription') { %>
+      <div class="invoice-row">
+        <div><strong><%= t('teacher.earnings.subscription') %></strong><div class="muted small"><%= period %></div></div>
+        <span class="badge badge-<%= invoice && invoice.status === 'paid' ? 'published' : 'pending' %>"><%= invoice && invoice.status === 'paid' ? t('teacher.earnings.paid') : t('teacher.earnings.due') %></span>
+        <strong><%= money(invoice ? invoice.amount_cents : monthlyFee) %></strong>
+      </div>
+    <% } %>
+    <% if (!sales.length) { %><p class="muted"><%= t('teacher.earnings.empty') %></p><% } else { %>
+    <table class="table">
+      <thead><tr><th><%= t('admin.table.student') %></th><th><%= t('admin.table.course') %></th><th><%= t('admin.table.gross') %></th><th><%= t('admin.table.fee') %></th><th><%= t('admin.table.net') %></th><th><%= t('admin.table.date') %></th></tr></thead>
+      <tbody>
+      <% sales.forEach(function (s) { %>
+        <tr><td><%= s.student_name %></td><td><%= pick(s, 'title') %></td><td><%= money(s.amount_cents, s.currency) %></td>
+          <td class="muted"><%= money(s.platform_fee_cents, s.currency) %></td><td><strong><%= money(s.teacher_share_cents, s.currency) %></strong></td>
+          <td class="muted small"><%= fmtDate(s.created_at) %></td></tr>
+      <% }) %>
+      </tbody>
+    </table>
+    <% } %>
+  </section>
+</main>
+<%- include('partials/footer') %>

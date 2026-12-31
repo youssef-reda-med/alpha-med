@@ -1,0 +1,42 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<main class="shell page">
+  <%- include('../partials/flash') %>
+  <div class="page-head"><h1><%= t('admin.revenue.title') %></h1><p><%= model === 'subscription' ? t('admin.settings.model.subscriptionHint') : t('admin.settings.model.commissionHint') %></p></div>
+  <%- include('../partials/admin-nav') %>
+  <div class="stat-row">
+    <div class="stat-card"><span class="stat-label"><%= t('admin.revenue.gross') %></span><span class="stat-value"><%= money(stats.gross) %></span></div>
+    <div class="stat-card accent"><span class="stat-label"><%= t('admin.revenue.platform') %></span><span class="stat-value"><%= money(model === 'subscription' ? stats.subscription_revenue : stats.platform_fees) %></span></div>
+    <div class="stat-card"><span class="stat-label"><%= t('admin.revenue.payouts') %></span><span class="stat-value"><%= money(stats.gross - stats.platform_fees) %></span></div>
+    <div class="stat-card"><span class="stat-label"><%= t('admin.revenue.sales') %></span><span class="stat-value"><%= stats.paid_enrolments %></span></div>
+  </div>
+
+  <section class="panel">
+    <h2 class="panel-title"><%= t('admin.revenue.perTeacher') %></h2>
+    <table class="table">
+      <thead><tr><th><%= t('admin.table.teacher') %></th><th><%= t('admin.table.sales') %></th><th><%= t('admin.table.gross') %></th><th><%= t('admin.table.fee') %></th><th><%= t('admin.table.net') %></th></tr></thead>
+      <tbody>
+      <% byTeacher.forEach(function (t2) { %>
+        <tr><td><%= t2.name %></td><td><%= t2.sales %></td><td><%= money(t2.gross) %></td><td class="muted"><%= money(t2.platform_fee) %></td><td><strong><%= money(t2.teacher_share) %></strong></td></tr>
+      <% }) %>
+      </tbody>
+    </table>
+  </section>
+
+  <% if (model === 'subscription') { %>
+  <section class="panel">
+    <h2 class="panel-title"><%= t('admin.revenue.subscriptions') %> · <%= period %></h2>
+    <table class="table">
+      <thead><tr><th><%= t('admin.table.teacher') %></th><th><%= t('admin.table.period') %></th><th><%= t('admin.table.price') %></th><th><%= t('admin.table.status') %></th><th></th></tr></thead>
+      <tbody>
+      <% invoices.forEach(function (i) { %>
+        <tr><td><%= i.teacher_name %></td><td><%= i.period %></td><td><%= money(i.amount_cents, i.currency) %></td>
+          <td><span class="badge badge-<%= i.status === 'paid' ? 'published' : 'pending' %>"><%= i.status === 'paid' ? t('teacher.earnings.paid') : t('teacher.earnings.due') %></span></td>
+          <td><form method="post" action="/admin/invoices/<%= i.teacher_id %>/toggle"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="period" value="<%= i.period %>"><button class="btn btn-ghost btn-sm"><%= i.status === 'paid' ? t('admin.markDue') : t('admin.markPaid') %></button></form></td></tr>
+      <% }) %>
+      </tbody>
+    </table>
+  </section>
+  <% } %>
+</main>
+<%- include('../partials/footer') %>

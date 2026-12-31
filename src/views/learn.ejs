@@ -1,0 +1,93 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+<main class="learn-shell">
+  <%- include('partials/flash') %>
+  <div class="learn-bar">
+    <a class="back-link" href="/courses/<%= course.slug %>"><%- icon('arrowLeft', 16) %><%= t('learn.back') %></a>
+    <div class="learn-bar-title"><%= pick(course, 'title') %></div>
+    <div class="learn-bar-progress"><span><%= courseProgress.percent %>%</span><span class="progress"><i style="width:<%= courseProgress.percent %>%"></i></span></div>
+  </div>
+
+  <div class="learn-grid">
+    <div class="player-col">
+      <div class="player" data-lecture="<%= lecture.id %>" data-course="<%= course.id %>" data-start="<%= startAt %>" data-completed="<%= completed ? 1 : 0 %>">
+        <% if (lecture.kind === 'pdf') { %>
+          <div class="pdf-wrap">
+            <iframe class="pdf-frame" src="/media/pdf/<%= lecture.id %>#toolbar=1&view=FitH" title="<%= pick(lecture, 'title') %>"></iframe>
+          </div>
+        <% } else if (source && source.type === 'embed') { %>
+          <div class="video-frame"><iframe src="<%= source.src %>" allow="accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture" allowfullscreen title="<%= pick(lecture, 'title') %>"></iframe></div>
+        <% } else if (source) { %>
+          <video id="player" class="video" controls preload="metadata" playsinline poster="/icons/icon-512.png">
+            <source src="<%= source.src %>" type="video/mp4">
+          </video>
+        <% } else { %>
+          <div class="player-empty"><%- icon('info', 22) %><span><%= t('learn.noLectures') %></span></div>
+        <% } %>
+      </div>
+
+      <div class="player-head">
+        <div>
+          <h1 class="player-title"><%= pick(lecture, 'title') %></h1>
+          <div class="player-meta">
+            <span><%- icon(lecture.kind === 'pdf' ? 'file' : 'play', 15) %><%= lecture.kind === 'pdf' ? t('course.handout') : dur(lecture.duration_sec) %></span>
+            <% if (startAt) { %><span class="muted"><%- icon('clock', 15) %><%= t('learn.saved') %></span><% } %>
+          </div>
+        </div>
+        <div class="player-actions">
+          <button class="btn btn-outline btn-sm" data-complete="<%= lecture.id %>" data-done="<%= completed ? 1 : 0 %>">
+            <%- icon('check', 16) %><span><%= completed ? t('learn.completed') : t('learn.complete') %></span>
+          </button>
+          <a class="btn btn-ghost btn-sm" href="/download/<%= lecture.id %>" download><%- icon('download', 16) %><%= t('learn.download') %></a>
+          <button class="btn btn-ghost btn-sm" data-offline="<%= lecture.id %>"><%- icon('wifi', 16) %><span data-offline-label><%= t('learn.downloaded') %></span></button>
+        </div>
+      </div>
+
+      <div class="player-nav">
+        <% if (prev) { %><a class="btn btn-ghost btn-sm" href="/learn/<%= course.slug %>/<%= prev.id %>"><%- icon('arrowLeft', 16) %><%= t('learn.prevLecture') %></a><% } else { %><span></span><% } %>
+        <% if (next) { %><a class="btn btn-primary btn-sm" href="/learn/<%= course.slug %>/<%= next.id %>"><%= t('learn.nextLecture') %><%- icon('arrowRight', 16) %></a><% } %>
+      </div>
+
+      <% if (quizzes.length) { %>
+        <div class="panel quiz-cta">
+          <div><h3><%= t('learn.quizzes') %></h3><p class="muted"><%= pick(quizzes[0], 'title') %></p></div>
+          <a class="btn btn-outline" href="/courses/<%= course.slug %>/quiz/<%= quizzes[0].id %>"><%= t('learn.quizCta') %></a>
+        </div>
+      <% } %>
+    </div>
+
+    <aside class="playlist">
+      <div class="playlist-head">
+        <h2><%= t('learn.lectures') %></h2>
+        <span class="muted"><%= courseProgress.done %>/<%= courseProgress.total %></span>
+      </div>
+      <% sections.forEach(function (section) { %>
+        <div class="playlist-section">
+          <div class="playlist-section-title"><%= pick(section, 'title') %></div>
+          <% section.lectures.forEach(function (l) { const pr = progress.get(l.id); %>
+            <a class="lecture-item <%= l.id === lecture.id ? 'is-active' : '' %>" href="/learn/<%= course.slug %>/<%= l.id %>">
+              <span class="lecture-state <%= pr && pr.completed ? 'is-done' : '' %>">
+                <%- icon(pr && pr.completed ? 'check' : (l.kind === 'pdf' ? 'file' : 'play'), 14) %>
+              </span>
+              <span class="lecture-name"><%= pick(l, 'title') %></span>
+              <span class="lecture-dur"><%= l.duration_sec ? dur(l.duration_sec) : '' %></span>
+            </a>
+          <% }) %>
+        </div>
+      <% }) %>
+      <% if (quizzes.length) { %>
+        <div class="playlist-section">
+          <div class="playlist-section-title"><%= t('learn.quizzes') %></div>
+          <% quizzes.forEach(function (qz) { %>
+            <a class="lecture-item" href="/courses/<%= course.slug %>/quiz/<%= qz.id %>">
+              <span class="lecture-state"><%- icon('checkCircle', 14) %></span>
+              <span class="lecture-name"><%= pick(qz, 'title') %></span>
+            </a>
+          <% }) %>
+        </div>
+      <% } %>
+    </aside>
+  </div>
+</main>
+<script src="/js/player.js" defer></script>
+<%- include('partials/footer') %>

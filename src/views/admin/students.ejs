@@ -1,0 +1,25 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<main class="shell page">
+  <%- include('../partials/flash') %>
+  <div class="page-head"><h1><%= t('admin.students.title') %></h1><p><%= t('admin.sub') %></p></div>
+  <%- include('../partials/admin-nav') %>
+  <section class="panel">
+    <table class="table">
+      <thead><tr><th><%= t('admin.table.student') %></th><th><%= t('admin.table.courses') || t('admin.table.course') %></th><th><%= t('admin.table.progress') %></th><th><%= t('dash.avgScore') %></th><th><%= t('admin.table.date') %></th></tr></thead>
+      <tbody>
+      <% students.forEach(function (s) { %>
+        <tr>
+          <td><div class="cell-user"><span class="avatar avatar-xs" style="--h:<%= hueFor(s.name) %>"><%= initials(s.name) %></span><div><div><%= s.name %></div><div class="muted small"><%= s.email %></div></div></div></td>
+          <td><%= s.course_count %></td>
+          <td><%= s.lectures_done %> <%= t('misc.lectures') %></td>
+          <td><%= s.avg_score %>%</td>
+          <td class="muted small"><%= fmtDate(s.created_at) %></td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table>
+    <% if (!students.length) { %><p class="muted"><%= t('admin.noRows') %></p><% } %>
+  </section>
+</main>
+<%- include('../partials/footer') %>

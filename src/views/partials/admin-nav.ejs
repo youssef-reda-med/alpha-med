@@ -1,0 +1,9 @@
+<nav class="admin-nav">
+  <a class="<%= path === '/admin' ? 'is-on' : '' %>" href="/admin"><%- icon('grid', 17) %><%= t('admin.nav.dash') %></a>
+  <a class="<%= path === '/admin/review' ? 'is-on' : '' %>" href="/admin/review"><%- icon('checkCircle', 17) %><%= t('admin.nav.review') %></a>
+  <a class="<%= path === '/admin/courses' ? 'is-on' : '' %>" href="/admin/courses"><%- icon('book', 17) %><%= t('admin.nav.courses') %></a>
+  <a class="<%= path === '/admin/teachers' ? 'is-on' : '' %>" href="/admin/teachers"><%- icon('medal', 17) %><%= t('admin.nav.teachers') %></a>
+  <a class="<%= path === '/admin/students' ? 'is-on' : '' %>" href="/admin/students"><%- icon('users', 17) %><%= t('admin.nav.students') %></a>
+  <a class="<%= path === '/admin/revenue' ? 'is-on' : '' %>" href="/admin/revenue"><%- icon('wallet', 17) %><%= t('admin.nav.revenue') %></a>
+  <a class="<%= path === '/admin/settings' ? 'is-on' : '' %>" href="/admin/settings"><%- icon('settings', 17) %><%= t('admin.nav.settings') %></a>
+</nav>

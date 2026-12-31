@@ -1,0 +1,41 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<main class="shell page">
+  <%- include('../partials/flash') %>
+  <div class="page-head"><h1><%= t('admin.courses.title') %></h1><p><%= t('admin.sub') %></p></div>
+  <%- include('../partials/admin-nav') %>
+  <div class="filter-row">
+    <% [['','All'],['pending','pending'],['published','published'],['draft','draft'],['rejected','rejected']].forEach(function (f) { %>
+      <a class="chip <%= filter === f[0] ? 'is-on' : '' %>" href="/admin/courses<%= f[0] ? '?status=' + f[0] : '' %>"><%= f[0] ? t('teacher.status.' + f[0]) : t('catalog.filter.all') %></a>
+    <% }) %>
+  </div>
+  <section class="panel">
+    <table class="table">
+      <thead><tr><th><%= t('admin.table.course') %></th><th><%= t('admin.table.teacher') %></th><th><%= t('admin.table.status') %></th><th><%= t('admin.table.students') %></th><th><%= t('admin.table.price') %></th><th></th></tr></thead>
+      <tbody>
+      <% courses.forEach(function (c) { %>
+        <tr>
+          <td><a class="strong-link" href="/courses/<%= c.slug %>"><%= pick(c, 'title') %></a><div class="muted small"><%= pick(c, 'subject') %></div></td>
+          <td><%= c.teacher_name %></td>
+          <td><span class="badge badge-<%= c.status %>"><%= t('teacher.status.' + c.status) %></span></td>
+          <td><%= c.student_count %></td>
+          <td><%= c.price_cents === 0 ? t('misc.free') : money(c.price_cents, c.currency) %></td>
+          <td class="row-actions">
+            <a class="btn btn-ghost btn-sm" href="/studio/<%= c.id %>"><%- icon('edit', 15) %></a>
+            <form method="post" action="/admin/courses/<%= c.id %>/status" class="inline-form">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <input type="hidden" name="status" value="<%= c.status === 'published' ? 'draft' : 'published' %>">
+              <button class="btn btn-sm <%= c.status === 'published' ? 'btn-ghost' : 'btn-outline' %>"><%= c.status === 'published' ? t('action.remove') : t('admin.approve') %></button>
+            </form>
+            <form method="post" action="/admin/courses/<%= c.id %>/delete" class="inline-form" data-confirm="<%= t('studio.deleteConfirm') %>">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="icon-btn"><%- icon('trash', 15) %></button>
+            </form>
+          </td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table>
+    <% if (!courses.length) { %><p class="muted"><%= t('admin.noRows') %></p><% } %>
+  </section>
+</main>
+<%- include('../partials/footer') %>

@@ -1,0 +1,125 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+<main>
+  <%- include('partials/flash') %>
+  <section class="hero">
+    <div class="shell hero-inner">
+      <div class="hero-copy">
+        <span class="eyebrow"><span class="dot"></span><%= t('home.eyebrow') %></span>
+        <h1 class="hero-title"><%= t('home.title') %> <em><%= t('home.titleAccent') %></em></h1>
+        <p class="hero-sub"><%= t('home.sub') %></p>
+        <div class="hero-actions">
+          <a class="btn btn-primary btn-lg" href="/courses"><%= t('home.cta.primary') %><%- icon('arrowRight', 18) %></a>
+          <a class="btn btn-outline btn-lg" href="/signup?role=teacher"><%= t('home.cta.secondary') %></a>
+        </div>
+        <dl class="hero-stats">
+          <div><dt><%= stats.courses %></dt><dd><%= t('home.stat.courses') %></dd></div>
+          <div><dt><%= stats.lectures %></dt><dd><%= t('home.stat.lectures') %></dd></div>
+          <div><dt><%= stats.subjects %></dt><dd><%= t('home.stat.subjects') %></dd></div>
+        </dl>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="hero-card hero-card-a">
+          <div class="hc-cover"></div>
+          <div class="hc-line"></div><div class="hc-line short"></div>
+          <div class="hc-bar"><i style="width:62%"></i></div>
+        </div>
+        <div class="hero-card hero-card-b">
+          <div class="hc-row"><span class="hc-dot"></span><div><div class="hc-line"></div><div class="hc-line short"></div></div></div>
+          <div class="hc-row"><span class="hc-dot ok"></span><div><div class="hc-line"></div><div class="hc-line short"></div></div></div>
+          <div class="hc-row"><span class="hc-dot"></span><div><div class="hc-line"></div><div class="hc-line short"></div></div></div>
+        </div>
+        <div class="hero-float"><%- icon('medal', 18) %><span><%= t('quiz.passed') %></span></div>
+      </div>
+    </div>
+  </section>
+
+  <% if (continueLearning.length) { %>
+  <section class="section">
+    <div class="shell">
+      <div class="section-head">
+        <h2 class="section-title"><%= t('home.continue.title') %></h2>
+        <a class="section-link" href="/dashboard"><%= t('nav.dashboard') %><%- icon('chevron', 16) %></a>
+      </div>
+      <div class="resume-grid">
+        <% continueLearning.forEach(function (c) { const p = pct(c.done, c.total); %>
+          <a class="resume-card" href="/learn/<%= c.slug %>">
+            <span class="resume-cover" style="--c1:<%= c.cover_a %>;--c2:<%= c.cover_b %>"></span>
+            <span class="resume-body">
+              <span class="resume-title"><%= pick(c, 'title') %></span>
+              <span class="resume-meta"><%= t('dash.progressOf', { done: c.done, total: c.total }) %></span>
+              <span class="progress"><i style="width:<%= p %>%"></i></span>
+            </span>
+            <span class="resume-cta"><%- icon('play', 18) %></span>
+          </a>
+        <% }) %>
+      </div>
+    </div>
+  </section>
+  <% } %>
+
+  <section class="section">
+    <div class="shell">
+      <div class="section-head">
+        <h2 class="section-title"><%= t('home.subjects.title') %></h2>
+        <p class="section-sub"><%= t('home.subjects.sub') %></p>
+      </div>
+      <div class="subject-grid">
+        <% subjects.forEach(function (s) { %>
+          <a class="subject-tile" href="/courses?subject=<%= s.slug %>">
+            <%- icon('book', 20) %>
+            <span class="subject-name"><%= pick(s, 'name') %></span>
+            <span class="subject-count"><%= s.course_count %></span>
+          </a>
+        <% }) %>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="shell">
+      <div class="section-head">
+        <h2 class="section-title"><%= t('home.featured.title') %></h2>
+        <p class="section-sub"><%= t('home.featured.sub') %></p>
+        <a class="section-link" href="/courses"><%= t('home.featured.all') %><%- icon('chevron', 16) %></a>
+      </div>
+      <div class="course-grid">
+        <% featured.forEach(function (c) { %><%- include('partials/course-card', { c: c }) %><% }) %>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="shell">
+      <div class="section-head"><h2 class="section-title"><%= t('home.how.title') %></h2><p class="section-sub"><%= t('home.how.sub') %></p></div>
+      <div class="steps">
+        <% [['1','play'],['2','download'],['3','checkCircle']].forEach(function (s) { %>
+          <div class="step">
+            <span class="step-num"><%= s[0] %></span>
+            <%- icon(s[1], 22) %>
+            <h3><%= t('home.how.' + s[0] + 't') %></h3>
+            <p><%= t('home.how.' + s[0] + 'd') %></p>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="shell">
+      <div class="teach-band">
+        <div>
+          <h2><%= t('home.teacher.title') %></h2>
+          <p><%= t('home.teacher.sub') %></p>
+          <ul class="teach-list">
+            <li><%- icon('check', 16) %><%= t('home.teacher.b1') %></li>
+            <li><%- icon('check', 16) %><%= t('home.teacher.b2') %></li>
+            <li><%- icon('check', 16) %><%= t('home.teacher.b3') %></li>
+          </ul>
+        </div>
+        <a class="btn btn-primary btn-lg" href="/signup?role=teacher"><%= t('home.teacher.cta') %><%- icon('arrowRight', 18) %></a>
+      </div>
+    </div>
+  </section>
+</main>
+<%- include('partials/footer') %>

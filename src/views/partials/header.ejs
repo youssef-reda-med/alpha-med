@@ -1,0 +1,45 @@
+<header class="topbar">
+  <div class="shell topbar-inner">
+    <a class="brand" href="/" aria-label="<%= brand.name[lang] %>">
+      <%- brand.logo(34) %>
+      <span class="brand-text"><span class="brand-name"><%= brand.name[lang] %></span><span class="brand-sub"><%= brand.tagline[lang] %></span></span>
+    </a>
+    <nav class="nav-links" aria-label="<%= t('action.menu') %>">
+      <a class="nav-link <%= path.startsWith('/courses') ? 'is-active' : '' %>" href="/courses"><%= t('nav.courses') %></a>
+      <% if (currentUser && currentUser.role === 'student') { %>
+        <a class="nav-link <%= path === '/dashboard' ? 'is-active' : '' %>" href="/dashboard"><%= t('nav.dashboard') %></a>
+        <a class="nav-link" href="/offline"><%= t('nav.offline') %></a>
+      <% } else if (currentUser && currentUser.role === 'teacher') { %>
+        <a class="nav-link <%= path.startsWith('/teacher') ? 'is-active' : '' %>" href="/teacher"><%= t('nav.teacher') %></a>
+      <% } else if (currentUser && currentUser.role === 'admin') { %>
+        <a class="nav-link <%= path.startsWith('/admin') ? 'is-active' : '' %>" href="/admin"><%= t('nav.admin') %></a>
+        <a class="nav-link" href="/teacher"><%= t('nav.teacher') %></a>
+      <% } %>
+    </nav>
+    <div class="topbar-actions">
+      <form class="nav-search" action="/courses" role="search">
+        <%- icon('search', 16) %>
+        <input type="search" name="q" value="<%= (query && query.q) || '' %>" placeholder="<%= t('nav.searchPlaceholder') %>" aria-label="<%= t('nav.search') %>">
+      </form>
+      <a class="icon-btn" href="/set-theme/<%= theme === 'dark' ? 'light' : 'dark' %>?next=<%= encodeURIComponent(path) %>" title="<%= t('action.theme') %>" aria-label="<%= t('action.theme') %>">
+        <%- icon(theme === 'dark' ? 'sun' : 'moon', 18) %>
+      </a>
+      <a class="icon-btn lang-btn" href="/set-lang/<%= lang === 'ar' ? 'en' : 'ar' %>?next=<%= encodeURIComponent(path) %>" title="<%= t('action.lang') %>">
+        <%= lang === 'ar' ? 'EN' : 'ع' %>
+      </a>
+      <% if (currentUser) { %>
+        <div class="user-menu">
+          <span class="avatar" style="--h:<%= hueFor(currentUser.name) %>"><%= initials(currentUser.name) %></span>
+          <span class="user-name"><%= currentUser.name.split(' ')[0] %></span>
+          <form method="post" action="/logout">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button class="icon-btn" title="<%= t('nav.logout') %>" aria-label="<%= t('nav.logout') %>"><%- icon('logout', 18) %></button>
+          </form>
+        </div>
+      <% } else { %>
+        <a class="btn btn-ghost btn-sm" href="/login"><%= t('nav.login') %></a>
+        <a class="btn btn-primary btn-sm" href="/signup"><%= t('nav.signup') %></a>
+      <% } %>
+    </div>
+  </div>
+</header>

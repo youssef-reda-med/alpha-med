@@ -1,0 +1,31 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<main class="shell page">
+  <%- include('../partials/flash') %>
+  <div class="page-head"><h1><%= t('admin.review.title') %></h1><p><%= t('admin.review.sub') %></p></div>
+  <%- include('../partials/admin-nav') %>
+  <% if (!pending.length) { %>
+    <div class="empty"><span class="empty-icon"><%- icon('checkCircle', 26) %></span><h2><%= t('admin.review.empty') %></h2></div>
+  <% } %>
+  <% pending.forEach(function (c) { %>
+    <section class="panel review-card">
+      <div class="review-top">
+        <div>
+          <h2><%= pick(c, 'title') %></h2>
+          <div class="muted small"><%= c.teacher_name %> · <%= c.teacher_email %> · <%= pick(c, 'subject') %> · <%= c.lecture_count %> <%= t('misc.lectures') %> · <%= c.price_cents === 0 ? t('misc.free') : money(c.price_cents, c.currency) %></div>
+        </div>
+        <a class="btn btn-ghost btn-sm" href="/studio/<%= c.id %>"><%- icon('edit', 15) %><%= t('action.view') %></a>
+      </div>
+      <p class="prose small"><%= pick(c, 'summary') || pick(c, 'description') %></p>
+      <div class="review-actions">
+        <form method="post" action="/admin/review/<%= c.id %>/approve"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-primary"><%- icon('check', 16) %><%= t('admin.approve') %></button></form>
+        <form method="post" action="/admin/review/<%= c.id %>/reject" class="inline-form">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input class="input" name="note" placeholder="<%= t('admin.rejectReason') %>">
+          <button class="btn btn-outline"><%= t('admin.reject') %></button>
+        </form>
+      </div>
+    </section>
+  <% }) %>
+</main>
+<%- include('../partials/footer') %>

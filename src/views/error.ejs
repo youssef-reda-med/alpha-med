@@ -1,0 +1,11 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+<main class="shell page narrow">
+  <div class="empty">
+    <span class="empty-icon"><%- icon(status === 403 ? 'lock' : 'info', 26) %></span>
+    <h1><%= heading %></h1>
+    <p><%= message %></p>
+    <a class="btn btn-primary" href="/"><%= t('misc.backHome') %></a>
+  </div>
+</main>
+<%- include('partials/footer') %>

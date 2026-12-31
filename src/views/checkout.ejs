@@ -1,0 +1,23 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+<main class="shell page narrow">
+  <div class="page-head"><h1><%= t('checkout.title') %></h1><p><%= t('checkout.sub') %></p></div>
+  <div class="checkout-card">
+    <div class="checkout-item">
+      <span class="checkout-cover" style="--c1:<%= course.cover_a %>;--c2:<%= course.cover_b %>"><%- icon('play', 20) %></span>
+      <div><div class="checkout-title"><%= pick(course, 'title') %></div><div class="muted small"><%= course.teacher_name %></div></div>
+    </div>
+    <div class="checkout-row"><span><%= t('checkout.item') %></span><span><%= pick(course, 'title') %></span></div>
+    <div class="checkout-row"><span><%= t('checkout.total') %></span><strong><%= money(course.price_cents, course.currency) %></strong></div>
+    <div class="alert alert-warn">
+      <%- icon('info', 16) %>
+      <div><strong><%= t('checkout.testMode.title') %></strong><br><span><%= t('checkout.testMode.body') %></span></div>
+    </div>
+    <form method="post" action="/checkout/<%= course.slug %>/pay">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button class="btn btn-primary btn-lg btn-block"><%= t('checkout.pay') %></button>
+    </form>
+    <p class="muted small center"><%- icon('lock', 13) %> <%= t('checkout.secure') %> · <%= provider.label %></p>
+  </div>
+</main>
+<%- include('partials/footer') %>

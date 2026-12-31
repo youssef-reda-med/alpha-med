@@ -1,0 +1,40 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<main class="shell page">
+  <%- include('../partials/flash') %>
+  <div class="page-head"><h1><%= t('admin.title') %></h1><p><%= t('admin.sub') %></p></div>
+  <%- include('../partials/admin-nav') %>
+  <div class="stat-row">
+    <div class="stat-card"><span class="stat-label"><%= t('admin.stat.teachers') %></span><span class="stat-value"><%= stats.teachers %></span></div>
+    <div class="stat-card"><span class="stat-label"><%= t('admin.stat.students') %></span><span class="stat-value"><%= stats.students %></span></div>
+    <div class="stat-card"><span class="stat-label"><%= t('admin.stat.courses') %></span><span class="stat-value"><%= stats.live_courses %></span></div>
+    <div class="stat-card accent"><span class="stat-label"><%= t('admin.stat.revenue') %></span><span class="stat-value"><%= money(model === 'subscription' ? stats.subscription_revenue : stats.platform_fees) %></span><span class="muted small"><%= model === 'subscription' ? t('admin.settings.model.subscription') : t('admin.settings.model.commission') %></span></div>
+    <div class="stat-card"><span class="stat-label"><%= t('admin.stat.pending') %></span><span class="stat-value"><%= stats.pending %></span></div>
+  </div>
+
+  <div class="two-col">
+    <section class="panel">
+      <div class="panel-head-row"><h2 class="panel-title"><%= t('admin.review.title') %></h2><a class="section-link" href="/admin/review"><%= t('misc.viewAll') %><%- icon('chevron', 15) %></a></div>
+      <% if (!pending.length) { %><p class="muted"><%= t('admin.review.empty') %></p><% } else { %>
+        <% pending.forEach(function (c) { %>
+          <div class="queue-row">
+            <div><a class="strong-link" href="/studio/<%= c.id %>"><%= pick(c, 'title') %></a><div class="muted small"><%= c.teacher_name %> · <%= fmtDate(c.submitted_at || c.updated_at) %></div></div>
+            <form method="post" action="/admin/review/<%= c.id %>/approve"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-primary btn-sm"><%= t('admin.approve') %></button></form>
+          </div>
+        <% }) %>
+      <% } %>
+    </section>
+    <section class="panel">
+      <h2 class="panel-title"><%= t('admin.table.enrolled') %></h2>
+      <table class="table compact">
+        <tbody>
+        <% recent.forEach(function (r) { %>
+          <tr><td><%= r.student_name %></td><td class="muted"><%= pick(r, 'title') %></td><td class="muted small"><%= fmtDate(r.created_at) %></td>
+            <td><span class="badge badge-<%= r.payment_status === 'paid' ? 'published' : 'draft' %>"><%= r.payment_status === 'paid' ? money(r.amount_cents, r.currency) : r.payment_status %></span></td></tr>
+        <% }) %>
+        </tbody>
+      </table>
+    </section>
+  </div>
+</main>
+<%- include('../partials/footer') %>

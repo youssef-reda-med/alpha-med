@@ -1,0 +1,53 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+<main class="shell page">
+  <%- include('partials/flash') %>
+  <div class="page-head">
+    <h1><%= t('catalog.title') %></h1>
+    <p><%= t('catalog.sub') %></p>
+  </div>
+
+  <form class="filters" method="get" action="/courses">
+    <div class="filter-search">
+      <%- icon('search', 18) %>
+      <input type="search" name="q" value="<%= filters.q %>" placeholder="<%= t('nav.searchPlaceholder') %>">
+    </div>
+    <select name="subject" class="select" aria-label="<%= t('catalog.filter.subject') %>">
+      <option value=""><%= t('catalog.filter.subject') %>: <%= t('catalog.filter.all') %></option>
+      <% subjects.forEach(function (s) { %><option value="<%= s.slug %>" <%= filters.subject === s.slug ? 'selected' : '' %>><%= pick(s, 'name') %></option><% }) %>
+    </select>
+    <select name="level" class="select" aria-label="<%= t('catalog.filter.level') %>">
+      <option value=""><%= t('catalog.filter.level') %>: <%= t('catalog.filter.all') %></option>
+      <% ['beginner','intermediate','advanced'].forEach(function (l) { %><option value="<%= l %>" <%= filters.level === l ? 'selected' : '' %>><%= t('level.' + l) %></option><% }) %>
+    </select>
+    <select name="price" class="select" aria-label="<%= t('catalog.filter.price') %>">
+      <option value=""><%= t('catalog.filter.price') %>: <%= t('catalog.filter.all') %></option>
+      <option value="free" <%= filters.price === 'free' ? 'selected' : '' %>><%= t('catalog.price.free') %></option>
+      <option value="paid" <%= filters.price === 'paid' ? 'selected' : '' %>><%= t('catalog.price.paid') %></option>
+    </select>
+    <select name="sort" class="select" aria-label="<%= t('catalog.sort') %>">
+      <option value="newest" <%= filters.sort === 'newest' ? 'selected' : '' %>><%= t('catalog.sort.newest') %></option>
+      <option value="popular" <%= filters.sort === 'popular' ? 'selected' : '' %>><%= t('catalog.sort.popular') %></option>
+      <option value="priceAsc" <%= filters.sort === 'priceAsc' ? 'selected' : '' %>><%= t('catalog.sort.priceAsc') %></option>
+      <option value="priceDesc" <%= filters.sort === 'priceDesc' ? 'selected' : '' %>><%= t('catalog.sort.priceDesc') %></option>
+    </select>
+    <button class="btn btn-primary" type="submit"><%= t('action.search') %></button>
+    <% if (filters.q || filters.subject || filters.level || filters.price) { %><a class="btn btn-ghost" href="/courses"><%= t('catalog.reset') %></a><% } %>
+  </form>
+
+  <div class="result-count"><%= courses.length === 1 ? t('catalog.countOne') : t('catalog.count', { n: courses.length }) %></div>
+
+  <% if (!courses.length) { %>
+    <div class="empty">
+      <span class="empty-icon"><%- icon('search', 26) %></span>
+      <h2><%= t('catalog.empty.title') %></h2>
+      <p><%= t('catalog.empty.body') %></p>
+      <a class="btn btn-primary" href="/courses"><%= t('catalog.reset') %></a>
+    </div>
+  <% } else { %>
+    <div class="course-grid">
+      <% courses.forEach(function (c) { %><%- include('partials/course-card', { c: c }) %><% }) %>
+    </div>
+  <% } %>
+</main>
+<%- include('partials/footer') %>

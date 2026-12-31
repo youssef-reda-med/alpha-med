@@ -1,0 +1,11 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+<main class="shell page narrow">
+  <div class="empty">
+    <span class="empty-icon"><%- icon('lock', 26) %></span>
+    <h1><%= t('learn.locked.title') %></h1>
+    <p><%= t('learn.locked.body') %></p>
+    <a class="btn btn-primary" href="/courses/<%= course.slug %>"><%= t('learn.locked.cta') %></a>
+  </div>
+</main>
+<%- include('partials/footer') %>

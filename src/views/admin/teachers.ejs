@@ -1,0 +1,29 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<main class="shell page">
+  <%- include('../partials/flash') %>
+  <div class="page-head"><h1><%= t('admin.teachers.title') %></h1><p><%= t('admin.sub') %></p></div>
+  <%- include('../partials/admin-nav') %>
+  <section class="panel">
+    <table class="table">
+      <thead><tr><th><%= t('admin.table.teacher') %></th><th><%= t('admin.table.courses') || t('admin.table.course') %></th><th><%= t('admin.table.students') %></th><th><%= t('admin.table.gross') %></th><th><%= t('admin.table.fee') %></th><% if (model === 'subscription') { %><th><%= t('admin.table.period') %></th><% } %><th></th></tr></thead>
+      <tbody>
+      <% teachers.forEach(function (x) { const inv = invoices.find(function (i) { return i.teacher_id === x.id; }); %>
+        <tr>
+          <td><div class="cell-user"><span class="avatar avatar-xs" style="--h:<%= hueFor(x.name) %>"><%= initials(x.name) %></span><div><div><%= x.name %></div><div class="muted small"><%= x.email %></div></div></div></td>
+          <td><%= x.course_count %> <span class="muted small">(<%= x.published_count %> live)</span></td>
+          <td><%= x.student_count %></td>
+          <td><%= money(x.gross) %></td>
+          <td class="muted"><%= money(x.platform_fee) %></td>
+          <% if (model === 'subscription') { %><td><span class="badge badge-<%= inv && inv.status === 'paid' ? 'published' : 'pending' %>"><%= inv && inv.status === 'paid' ? t('teacher.earnings.paid') : t('teacher.earnings.due') %></span></td><% } %>
+          <td class="row-actions">
+            <span class="badge badge-<%= x.status === 'active' ? 'published' : 'rejected' %>"><%= x.status === 'active' ? t('admin.role.teacher') : t('admin.suspended') %></span>
+            <form method="post" action="/admin/teachers/<%= x.id %>/status"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm"><%= x.status === 'active' ? t('admin.suspend') : t('admin.activate') %></button></form>
+          </td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table>
+  </section>
+</main>
+<%- include('../partials/footer') %>

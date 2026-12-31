@@ -1,0 +1,23 @@
+{
+  "name": "alpha-med",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Alpha Med - a bilingual (Arabic/English) medical course marketplace: teachers publish courses, students watch, download offline, sit quizzes and track progress.",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "seed": "node src/seed.js",
+    "reset": "node src/seed.js --force",
+    "media": "bash scripts/make-media.sh"
+  },
+  "dependencies": {
+    "ejs": "^3.1.10",
+    "express": "^4.21.2",
+    "multer": "^2.0.2",
+    "puppeteer-core": "^26.3.0"
+  }
+}

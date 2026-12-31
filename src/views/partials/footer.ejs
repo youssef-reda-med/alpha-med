@@ -1,0 +1,20 @@
+<footer class="foot">
+  <div class="shell foot-inner">
+    <div class="foot-brand">
+      <%- brand.logo(28) %>
+      <div>
+        <div class="foot-name"><%= brand.name[lang] %></div>
+        <div class="foot-note"><%= t('footer.madeFor') %></div>
+      </div>
+    </div>
+    <nav class="foot-links">
+      <a href="/courses"><%= t('footer.browse') %></a>
+      <a href="/signup?role=teacher"><%= t('footer.teach') %></a>
+      <a href="/login"><%= t('nav.login') %></a>
+    </nav>
+    <div class="foot-copy">© <%= new Date().getFullYear() %> <%= brand.name[lang] %>. <%= t('footer.rights') %></div>
+  </div>
+</footer>
+<script src="/js/app.js" defer></script>
+</body>
+</html>

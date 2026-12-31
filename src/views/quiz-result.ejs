@@ -1,0 +1,44 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+<main class="shell page narrow">
+  <div class="result-hero <%= passed ? 'is-pass' : 'is-fail' %>">
+    <div class="result-ring" style="--p:<%= score %>"><span><%= score %>%</span></div>
+    <div>
+      <h1><%= pick(quiz, 'title') %></h1>
+      <p class="result-line"><%= passed ? t('quiz.passed') : t('quiz.failed') %> · <%= correct %>/<%= total %></p>
+      <div class="result-actions">
+        <a class="btn btn-primary" href="/courses/<%= course.slug %>/quiz/<%= quiz.id %>"><%= t('quiz.retry') %></a>
+        <a class="btn btn-ghost" href="/courses/<%= course.slug %>"><%= t('quiz.back') %></a>
+      </div>
+    </div>
+  </div>
+
+  <ol class="review">
+    <% quiz.questions.forEach(function (question, i) {
+         const chosen = answers[question.id];
+         const right = question.options.find(function (o) { return o.is_correct; });
+         const ok = chosen && right && chosen === right.id; %>
+      <li class="review-item <%= ok ? 'is-ok' : 'is-wrong' %>">
+        <div class="review-head">
+          <span class="q-num"><%= i + 1 %></span>
+          <span class="review-prompt"><%= pick(question, 'prompt') %></span>
+          <span class="pill <%= ok ? 'pill-ok' : 'pill-wrong' %>"><%= ok ? t('quiz.correct') : t('quiz.wrong') %></span>
+        </div>
+        <div class="review-answers">
+          <% question.options.forEach(function (o) { %>
+            <div class="review-answer <%= o.is_correct ? 'is-right' : (o.id === chosen ? 'is-chosen' : '') %>">
+              <span class="review-mark"><%- icon(o.is_correct ? 'check' : (o.id === chosen ? 'info' : 'chevron'), 14) %></span>
+              <span><%= pick(o, 'text') %></span>
+              <% if (o.id === chosen && !o.is_correct) { %><em class="tag"><%= t('quiz.yourAnswer') %></em><% } %>
+              <% if (o.is_correct) { %><em class="tag tag-ok"><%= t('quiz.correctAnswer') %></em><% } %>
+            </div>
+          <% }) %>
+        </div>
+        <% if (pick(question, 'explanation')) { %>
+          <div class="explain"><span class="explain-label"><%= t('quiz.explanation') %></span><%= pick(question, 'explanation') %></div>
+        <% } %>
+      </li>
+    <% }) %>
+  </ol>
+</main>
+<%- include('partials/footer') %>

@@ -1,0 +1,115 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+<main>
+  <%- include('partials/flash') %>
+  <section class="course-hero" style="--c1:<%= course.cover_a %>;--c2:<%= course.cover_b %>">
+    <div class="course-hero-art"><%- include('partials/cover-art', { subject: course.subject_slug || 'bio' }) %></div>
+    <div class="shell course-hero-inner">
+      <div class="course-hero-copy">
+        <nav class="crumbs"><a href="/courses"><%= t('nav.courses') %></a><%- icon('chevron', 14) %><span><%= pick(course, 'subject') %></span></nav>
+        <h1><%= pick(course, 'title') %></h1>
+        <p class="course-hero-summary"><%= pick(course, 'summary') %></p>
+        <div class="course-hero-meta">
+          <span class="chip"><%- icon('layers', 15) %><%= sections.length %> <%= t('course.sections') %></span>
+          <span class="chip"><%- icon('play', 15) %><%= totals.lectures %> <%= t('course.lectures') %></span>
+          <% if (totals.seconds) { %><span class="chip"><%- icon('clock', 15) %><%= humanDur(totals.seconds) %></span><% } %>
+          <span class="chip"><%- icon('chart', 15) %><%= t('level.' + course.level) %></span>
+          <span class="chip"><%- icon('users', 15) %><%= totals.students %> <%= t('course.students') %></span>
+        </div>
+        <div class="teacher-line">
+          <span class="avatar" style="--h:<%= hueFor(teacher.name) %>"><%= initials(teacher.name) %></span>
+          <div><div class="teacher-name"><%= teacher.name %></div><div class="teacher-head"><%= pick(teacher, 'headline') || t('course.teacher') %></div></div>
+        </div>
+      </div>
+      <aside class="enroll-card">
+        <div class="enroll-price"><%= course.price_cents === 0 ? t('course.free') : money(course.price_cents, course.currency) %></div>
+        <% if (enrolled) { %>
+          <div class="enroll-note"><%- icon('checkCircle', 16) %><%= t('course.enrolled') %></div>
+          <% if (progress) { %><div class="progress progress-lg"><i style="width:<%= progress.percent %>%"></i></div><div class="enroll-small"><%= t('dash.progressOf', { done: progress.done, total: progress.total }) %></div><% } %>
+          <a class="btn btn-primary btn-lg btn-block" href="/learn/<%= course.slug %>"><%= t('course.continue') %></a>
+        <% } else if (course.price_cents === 0) { %>
+          <form method="post" action="/enroll/<%= course.slug %>">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button class="btn btn-primary btn-lg btn-block"><%= t('course.enroll') %></button>
+          </form>
+        <% } else { %>
+          <a class="btn btn-primary btn-lg btn-block" href="/checkout/<%= course.slug %>"><%= t('course.buy') %></a>
+          <div class="enroll-small"><%- icon('lock', 14) %><%= t('checkout.secure') %></div>
+        <% } %>
+        <ul class="includes">
+          <li><%- icon('play', 16) %><%= t('course.includes.video') %></li>
+          <li><%- icon('file', 16) %><%= t('course.includes.pdf') %></li>
+          <li><%- icon('checkCircle', 16) %><%= t('course.includes.quiz') %></li>
+          <li><%- icon('download', 16) %><%= t('course.includes.offline') %></li>
+          <li><%- icon('chart', 16) %><%= t('course.includes.progress') %></li>
+        </ul>
+      </aside>
+    </div>
+  </section>
+
+  <div class="shell course-body">
+    <div class="course-main">
+      <section class="panel">
+        <h2 class="panel-title"><%= t('course.curriculum') %></h2>
+        <% if (!sections.length) { %><p class="muted"><%= t('learn.noLectures') %></p><% } %>
+        <% sections.forEach(function (section, i) { %>
+          <details class="cur-section" <%= i === 0 ? 'open' : '' %>>
+            <summary>
+              <span class="cur-num"><%= i + 1 %></span>
+              <span class="cur-title"><%= pick(section, 'title') || t('course.curriculum') %></span>
+              <span class="cur-count"><%= section.lectures.length %></span>
+              <%- icon('chevron', 16, 'cur-chev') %>
+            </summary>
+            <ul class="cur-list">
+              <% section.lectures.forEach(function (l) { %>
+                <li>
+                  <% const open = enrolled || l.is_preview; %>
+                  <a class="cur-lecture <%= open ? '' : 'is-locked' %>" href="<%= open ? '/learn/' + course.slug + '/' + l.id : '/checkout/' + course.slug %>">
+                    <span class="cur-ico"><%- icon(l.kind === 'pdf' ? 'file' : 'play', 16) %></span>
+                    <span class="cur-lecture-title"><%= pick(l, 'title') %></span>
+                    <% if (l.is_preview && !enrolled) { %><span class="pill pill-free"><%= t('course.preview') %></span><% } %>
+                    <% if (!open) { %><%- icon('lock', 15, 'cur-lock') %><% } %>
+                    <span class="cur-dur"><%= l.duration_sec ? dur(l.duration_sec) : (l.kind === 'pdf' ? 'PDF' : '') %></span>
+                  </a>
+                </li>
+              <% }) %>
+            </ul>
+          </details>
+        <% }) %>
+
+        <% if (quizzes.length) { %>
+          <div class="quiz-block">
+            <h3 class="panel-subtitle"><%= t('learn.quizzes') %></h3>
+            <% quizzes.forEach(function (qz) { %>
+              <a class="quiz-row" href="<%= enrolled ? '/courses/' + course.slug + '/quiz/' + qz.id : '/checkout/' + course.slug %>">
+                <span class="cur-ico"><%- icon('checkCircle', 16) %></span>
+                <span class="quiz-row-title"><%= pick(qz, 'title') %></span>
+                <span class="pill"><%= t('quiz.questions', { n: qz.question_count }) %></span>
+                <%- icon('chevron', 16) %>
+              </a>
+            <% }) %>
+          </div>
+        <% } %>
+      </section>
+    </div>
+
+    <aside class="course-side">
+      <section class="panel">
+        <h2 class="panel-title"><%= t('course.about') %></h2>
+        <p class="prose"><%= pick(course, 'description') || pick(course, 'summary') %></p>
+      </section>
+      <section class="panel">
+        <h2 class="panel-title"><%= t('course.teacher') %></h2>
+        <div class="teacher-card">
+          <span class="avatar avatar-lg" style="--h:<%= hueFor(teacher.name) %>"><%= initials(teacher.name) %></span>
+          <div>
+            <div class="teacher-name"><%= teacher.name %></div>
+            <div class="teacher-head"><%= pick(teacher, 'headline') %></div>
+          </div>
+        </div>
+        <% if (pick(teacher, 'bio')) { %><p class="prose small"><%= pick(teacher, 'bio') %></p><% } %>
+      </section>
+    </aside>
+  </div>
+</main>
+<%- include('partials/footer') %>
