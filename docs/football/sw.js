@@ -2,7 +2,7 @@
    Everything the game needs is precached on install, so after the first visit
    it runs with no network at all (airplane mode). Navigation is network-first
    with a cache fallback so a fresh deploy is picked up, never a stale page. */
-var VERSION = "league-football-v1";
+var VERSION = "league-football-v2";
 var ASSETS = [
   "./",
   "./index.html",
@@ -18,6 +18,10 @@ self.addEventListener("install", function(e){
       .then(function(c){ return c.addAll(ASSETS); })
       .then(function(){ return self.skipWaiting(); })
   );
+});
+
+self.addEventListener("message", function(e){
+  if(e.data && e.data.type === "skipWaiting"){ self.skipWaiting(); }
 });
 
 self.addEventListener("activate", function(e){

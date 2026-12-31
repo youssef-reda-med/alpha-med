@@ -31,7 +31,6 @@ body{margin:0;background:#040b06;color:var(--ink);font-family:var(--sans);overfl
   -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0;touch-action:none}
 #stage{position:fixed;inset:0;z-index:1;pointer-events:none;max-width:560px;margin-inline:auto}
-#stage>*{pointer-events:auto}
 .hidden{display:none !important}
 
 /* ---------- HUD ---------- */
@@ -73,7 +72,7 @@ body{margin:0;background:#040b06;color:var(--ink);font-family:var(--sans);overfl
 .pbtn .chg{position:absolute;inset:-5px;border-radius:50%;border:2.5px solid transparent;pointer-events:none}
 
 /* ---------- screens ---------- */
-.screen{position:absolute;inset:0;display:flex;flex-direction:column;padding:calc(18px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom));
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;pointer-events:none;padding:calc(18px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom));
   background:radial-gradient(circle at 50% -10%,rgba(31,122,63,.5),rgba(4,11,6,.97) 62%),#040b06;
   opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .28s var(--ease),transform .38s var(--ease);overflow-y:auto}
 .screen.on{opacity:1;transform:none;pointer-events:auto}
@@ -328,6 +327,7 @@ function clubName(c){ return S.lang==="ar" ? c.ar : c.en; }
 function clubShort(c){ return S.lang==="ar" ? c.sar : c.sen; }
 
 /* saved progress */
+var BUILD = "b3-pointerfix";
 var SAVE_KEY = "league-football-v1";
 var S = {
   lang: "ar",
@@ -2425,13 +2425,17 @@ function boot(){
   startLoop();
   if("serviceWorker" in navigator && location.protocol.indexOf("http") === 0){
     window.addEventListener("load", function(){
-      navigator.serviceWorker.register("./sw.js", { updateViaCache:"none" }).catch(function(){});
+      navigator.serviceWorker.register("./sw.js", { updateViaCache:"none" }).then(function(reg){
+        try{ reg.update(); }catch(e){}
+        if(reg.waiting){ try{ reg.waiting.postMessage({type:"skipWaiting"}); }catch(e){} }
+      }).catch(function(){});
     });
   }
 }
 
 /* test hook */
 window.__game = {
+  build: BUILD,
   get match(){ return M; },
   state: function(){
     if(!M) return { state:"none" };
