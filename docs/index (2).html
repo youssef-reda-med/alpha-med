@@ -1,0 +1,1203 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#060d14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="شخّصني — لعبة تشخيص طبي سريعة. Diagnose Me — a fast one-thumb medical diagnosis game.">
+<title>شخّصني · Diagnose Me</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --bg:#060d14; --bg2:#0a1520;
+  --panel:#0d1924; --panel2:#12222f;
+  --line:rgba(140,190,205,.13); --line2:rgba(140,190,205,.24);
+  --ink:#eaf5f8; --ink2:#bed4dd; --muted:#7c96a5;
+  --teal:#2ee6c5; --teal2:#12b8a0; --tealD:#0a6b60;
+  --amber:#f7b955; --orange:#f79055; --red:#f2636b; --green:#3ddc97;
+  --r:22px;
+  --ease:cubic-bezier(.22,1,.36,1);
+  --ease-in:cubic-bezier(.5,0,.75,.2);
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","SF Arabic","Geeza Pro","Noto Sans Arabic","Noto Kufi Arabic","Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Courier New",monospace;
+}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+  overflow:hidden;overscroll-behavior:none;touch-action:manipulation;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;
+}
+/* ---------- ambient background ---------- */
+.bg{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.bg .glow{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55}
+.bg .glow.a{width:340px;height:340px;top:-140px;inset-inline-start:-100px;background:radial-gradient(circle,#0f8f83,transparent 70%)}
+.bg .glow.b{width:320px;height:320px;bottom:-160px;inset-inline-end:-110px;background:radial-gradient(circle,#12496b,transparent 70%);opacity:.5}
+.bg .grid{position:absolute;inset:0;
+  background-image:linear-gradient(rgba(120,190,200,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(120,190,200,.055) 1px,transparent 1px);
+  background-size:44px 44px;
+  mask-image:radial-gradient(circle at 50% 30%,#000 0%,transparent 78%);
+  -webkit-mask-image:radial-gradient(circle at 50% 30%,#000 0%,transparent 78%);
+}
+.bg::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 0%,transparent 40%,rgba(3,7,11,.85) 100%)}
+/* ---------- shell ---------- */
+#app{position:relative;z-index:1;height:100dvh;max-width:460px;margin-inline:auto;overflow:hidden}
+@supports not (height:100dvh){#app{height:100vh}}
+.screen{
+  position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden;
+  padding:calc(16px + env(safe-area-inset-top)) 20px calc(16px + env(safe-area-inset-bottom));
+  opacity:0;transform:translateY(10px) scale(.995);pointer-events:none;
+  transition:opacity .34s var(--ease),transform .48s var(--ease);
+}
+.screen.is-active{opacity:1;transform:none;pointer-events:auto}
+.spacer{flex:1 1 auto;min-height:8px}
+/* ---------- type ---------- */
+.kicker{font:600 10.5px/1 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--teal);opacity:.85}
+html[dir="rtl"] .kicker{letter-spacing:0}
+.title{
+  margin:0;font-size:clamp(40px,13.5vw,58px);line-height:.94;font-weight:800;letter-spacing:-.03em;
+  background:linear-gradient(170deg,#f4fffd 8%,#8ff5e4 52%,#28c8b0 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 6px 26px rgba(20,200,175,.28));
+}
+html[dir="rtl"] .title{letter-spacing:0;line-height:1.08;font-weight:800}
+.sub{margin:12px 0 0;font-size:14.5px;line-height:1.6;color:var(--ink2);max-width:30ch}
+/* ---------- start ---------- */
+.brand{display:flex;align-items:center;gap:8px;color:var(--muted);font:700 10px/1 var(--mono);letter-spacing:.22em}
+.brand svg{width:15px;height:15px;color:var(--teal);opacity:.9}
+.hero{margin-top:0;flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;min-height:0}
+.ecg{margin:0 0 14px;height:34px;color:var(--teal);opacity:.85}
+.ecg svg{width:100%;height:100%;overflow:visible}
+.ecg path{
+  fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;
+  filter:drop-shadow(0 0 6px rgba(46,230,197,.55));
+  stroke-dasharray:520;stroke-dashoffset:520;
+  animation:ecg 4.2s var(--ease) infinite;
+}
+@keyframes ecg{0%{stroke-dashoffset:520}55%{stroke-dashoffset:0}100%{stroke-dashoffset:-520}}
+.chips{display:flex;gap:8px;margin:26px 0 0}
+.chip{
+  flex:1;display:flex;flex-direction:column;gap:3px;padding:11px 12px;border-radius:14px;
+  background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.012));
+  border:1px solid var(--line);min-width:0;
+}
+.chip b{font:700 17px/1 var(--sans);color:var(--ink);letter-spacing:-.01em}
+.chip span{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.how{margin:16px 0 0;display:flex;flex-direction:column;gap:9px}
+.subj{margin-top:20px}
+.subj-label{font:700 9.5px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);opacity:.8;margin-bottom:9px}
+html[dir="rtl"] .subj-label{letter-spacing:0}
+.subj-row{display:flex;flex-wrap:wrap;gap:7px}
+.subj-chip{
+  display:inline-flex;align-items:center;gap:7px;padding:9px 12px;border-radius:11px;cursor:pointer;
+  border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--ink2);
+  font:600 12.5px/1 var(--sans);transition:transform .15s var(--ease),background .2s,border-color .2s,color .2s;
+}
+.subj-chip:active{transform:scale(.97)}
+.subj-chip b{font:700 9.5px/1 var(--mono);color:var(--muted);transition:color .2s}
+.subj-chip[aria-pressed="true"]{color:var(--teal);border-color:rgba(46,230,197,.45);background:rgba(46,230,197,.12);box-shadow:0 0 20px -12px rgba(46,230,197,.9)}
+.subj-chip[aria-pressed="true"] b{color:rgba(46,230,197,.7)}
+.end-subj{font:600 11.5px/1 var(--sans);padding:6px 11px;border-radius:99px;color:var(--teal);background:rgba(46,230,197,.09);border:1px solid rgba(46,230,197,.22)}
+.disclaimer{margin:0 0 12px;font-size:11px;line-height:1.55;color:var(--muted);opacity:.72;text-align:center}
+.how-row{display:flex;align-items:center;gap:11px;font-size:13px;color:var(--ink2);line-height:1.4}
+.how-row .hi{
+  flex:0 0 34px;height:26px;border-radius:9px;display:grid;place-items:center;
+  font:700 11px/1 var(--mono);color:var(--teal);background:rgba(46,230,197,.1);border:1px solid rgba(46,230,197,.2);
+}
+/* ---------- buttons ---------- */
+.cta{
+  position:relative;width:100%;border:0;border-radius:18px;padding:17px 20px;cursor:pointer;
+  font:800 16.5px/1 var(--sans);letter-spacing:.01em;color:#04231f;
+  background:linear-gradient(180deg,#5df0d5,#17c3a8 55%,#0fae96);
+  box-shadow:0 10px 30px -10px rgba(30,220,190,.75),inset 0 1px 0 rgba(255,255,255,.55);
+  transition:transform .16s var(--ease),box-shadow .3s var(--ease),filter .2s;
+  overflow:hidden;
+}
+.cta::after{
+  content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.5) 48%,transparent 62%);
+  transform:translateX(-120%);animation:sheen 3.6s ease-in-out infinite;
+}
+@keyframes sheen{0%,62%{transform:translateX(-120%)}88%,100%{transform:translateX(120%)}}
+.cta:active{transform:scale(.975);box-shadow:0 4px 16px -8px rgba(30,220,190,.7)}
+.cta.small{padding:13px 18px;font-size:15px;border-radius:15px}
+.foot{display:flex;gap:8px;margin-top:12px}
+.pill{
+  flex:1;display:flex;align-items:center;justify-content:center;gap:7px;
+  padding:11px 12px;border-radius:13px;background:rgba(255,255,255,.035);
+  border:1px solid var(--line);color:var(--ink2);font:600 12.5px/1 var(--sans);cursor:pointer;
+  transition:transform .15s var(--ease),background .2s,border-color .2s,color .2s;
+}
+.pill:active{transform:scale(.97)}
+.pill[aria-pressed="true"]{color:var(--teal);border-color:rgba(46,230,197,.35);background:rgba(46,230,197,.08)}
+/* ---------- play ---------- */
+#s-play{padding-top:calc(10px + env(safe-area-inset-top))}
+.hud{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
+.hearts{display:flex;gap:5px}
+.hearts svg{width:19px;height:19px;transition:transform .3s var(--ease),opacity .3s,color .3s}
+.hearts svg path{fill:currentColor}
+.hearts .h-on{color:#ff6b7a;filter:drop-shadow(0 0 7px rgba(255,90,110,.45))}
+.hearts .h-off{color:rgba(255,255,255,.13)}
+.hearts .h-dead{animation:heartbreak .45s var(--ease)}
+@keyframes heartbreak{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
+.hud-mid{display:flex;align-items:center;gap:9px;margin-inline-start:auto}
+.score{font:800 19px/1 var(--sans);letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums;transition:transform .2s var(--ease)}
+.score.bump{transform:scale(1.16)}
+.combo{
+  display:flex;align-items:baseline;gap:5px;padding:5px 9px;border-radius:10px;
+  border:1px solid var(--line);background:rgba(255,255,255,.04);
+  transition:transform .3s var(--ease),background .3s,border-color .3s,box-shadow .3s,color .3s;
+}
+.combo b{font:800 13px/1 var(--sans);color:var(--ink2);font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+.combo i{font:600 9.5px/1 var(--sans);font-style:normal;color:var(--muted)}
+.combo[data-lvl="1"]{border-color:rgba(46,230,197,.3);background:rgba(46,230,197,.09)}
+.combo[data-lvl="1"] b{color:var(--teal)}
+.combo[data-lvl="2"]{border-color:rgba(46,230,197,.55);background:rgba(46,230,197,.15);box-shadow:0 0 18px -6px rgba(46,230,197,.7)}
+.combo[data-lvl="2"] b{color:#7df6e2}
+.combo[data-lvl="3"]{border-color:rgba(247,185,85,.55);background:rgba(247,185,85,.14);box-shadow:0 0 20px -6px rgba(247,185,85,.75)}
+.combo[data-lvl="3"] b{color:var(--amber)}
+.combo[data-lvl="4"]{border-color:rgba(247,144,85,.6);background:rgba(247,144,85,.16);box-shadow:0 0 22px -6px rgba(247,144,85,.8)}
+.combo[data-lvl="4"] b{color:var(--orange)}
+.combo[data-lvl="5"]{border-color:rgba(255,110,190,.65);background:rgba(255,110,190,.16);box-shadow:0 0 26px -6px rgba(255,110,190,.85)}
+.combo[data-lvl="5"] b{color:#ff8ecb}
+.combo.pop{transform:scale(1.18)}
+.icon-btn{
+  min-width:40px;height:38px;padding:0 11px;border-radius:12px;display:grid;place-items:center;
+  background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--ink2);
+  font:700 11px/1 var(--mono);cursor:pointer;transition:transform .15s var(--ease),background .2s,color .2s;
+}
+.icon-btn:active{transform:scale(.94)}
+.icon-btn[aria-pressed="true"]{color:var(--teal);border-color:rgba(46,230,197,.35)}
+.timer{height:4px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden;margin:12px 0 14px;position:relative}
+.timer-fill{
+  height:100%;width:100%;border-radius:99px;transform-origin:left center;
+  background:linear-gradient(90deg,#17c3a8,#5df0d5);
+  box-shadow:0 0 12px rgba(46,230,197,.55);
+  transition:background .4s;
+}
+html[dir="rtl"] .timer-fill{transform-origin:right center}
+.timer.warn .timer-fill{background:linear-gradient(90deg,#d99a35,#f7b955);box-shadow:0 0 12px rgba(247,185,85,.5)}
+.timer.crit .timer-fill{background:linear-gradient(90deg,#c9414d,#f2636b);box-shadow:0 0 14px rgba(242,99,107,.6);animation:critPulse .7s ease-in-out infinite}
+@keyframes critPulse{50%{opacity:.55}}
+.stage{flex:1 1 auto;display:flex;flex-direction:column;min-height:0;justify-content:center}
+/* ---------- the patient record ---------- */
+.record{
+  position:relative;border-radius:var(--r);padding:16px 18px 14px;
+  flex:0 1 auto;display:flex;flex-direction:column;min-height:0;max-height:44vh;
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.012)),
+    linear-gradient(180deg,var(--panel2),var(--panel));
+  border:1px solid var(--line2);
+  box-shadow:0 18px 40px -26px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.07);
+  overflow:hidden;
+}
+.record::before{
+  content:"";position:absolute;inset-block:0;inset-inline-start:0;width:3px;
+  background:linear-gradient(180deg,var(--teal),rgba(46,230,197,0));
+  opacity:.85;
+}
+.record.in{animation:cardIn .5s var(--ease) both}
+@keyframes cardIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+.rec-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:11px;border-bottom:1px solid var(--line)}
+.case-no{font:700 10px/1 var(--mono);letter-spacing:.16em;color:var(--muted)}
+.tag{
+  font:600 10.5px/1 var(--sans);padding:5px 9px;border-radius:8px;
+  color:var(--teal);background:rgba(46,230,197,.1);border:1px solid rgba(46,230,197,.22);
+}
+.rec-body{margin-top:14px;flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;min-height:0;overflow:hidden}
+.rec-label{font:700 9.5px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);opacity:.8}
+html[dir="rtl"] .rec-label{letter-spacing:0}
+.symptom{
+  margin:9px 0 0;font-size:clamp(16px,4.6vw,19px);line-height:1.66;font-weight:500;color:var(--ink);
+  letter-spacing:-.003em;
+}
+html[dir="rtl"] .symptom{line-height:1.75;font-weight:500}
+.rec-foot{display:flex;align-items:center;gap:7px;margin-top:13px;color:var(--muted);font-size:10.5px;position:relative;z-index:1}
+.rec-mark{
+  position:absolute;inset-block-end:-26px;inset-inline-end:-14px;width:136px;height:136px;
+  color:rgba(46,230,197,.06);pointer-events:none;z-index:0;
+}
+.rec-foot .dot{width:5px;height:5px;border-radius:50%;background:var(--teal);box-shadow:0 0 8px var(--teal);animation:blink 2.4s ease-in-out infinite}
+@keyframes blink{50%{opacity:.35}}
+.rec-foot .rec-line{flex:1;height:1px;background:var(--line)}
+/* ---------- options ---------- */
+.options{display:grid;gap:9px;margin-top:0;padding-top:16px;flex:0 0 auto}
+.opt{
+  position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:56px;
+  padding:13px 15px;border-radius:16px;text-align:start;cursor:pointer;
+  color:var(--ink);font:600 15px/1.35 var(--sans);
+  background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.014));
+  border:1px solid var(--line);
+  transition:transform .15s var(--ease),border-color .22s,background .22s,box-shadow .3s,opacity .3s;
+  animation:optIn .42s var(--ease) both;animation-delay:calc(var(--i,0) * 45ms + 60ms);
+}
+@keyframes optIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.opt:active{transform:scale(.977)}
+.opt .key{
+  flex:0 0 auto;width:26px;height:26px;border-radius:9px;display:grid;place-items:center;
+  font:700 11px/1 var(--mono);color:var(--muted);background:rgba(255,255,255,.05);border:1px solid var(--line);
+  transition:all .22s;
+}
+.opt .txt{flex:1;min-width:0}
+.opt.right{
+  border-color:rgba(61,220,151,.6);
+  background:linear-gradient(180deg,rgba(61,220,151,.2),rgba(61,220,151,.06));
+  box-shadow:0 0 0 1px rgba(61,220,151,.22),0 12px 34px -16px rgba(61,220,151,.85);
+}
+.opt.right .key{color:#03241a;background:var(--green);border-color:transparent}
+.opt.wrong{
+  border-color:rgba(242,99,107,.55);
+  background:linear-gradient(180deg,rgba(242,99,107,.18),rgba(242,99,107,.05));
+  animation:shake .42s var(--ease-in);
+}
+.opt.wrong .key{color:#2a0508;background:var(--red);border-color:transparent}
+.opt.dim{opacity:.34}
+@keyframes shake{10%{transform:translateX(-6px)}30%{transform:translateX(5px)}50%{transform:translateX(-4px)}70%{transform:translateX(3px)}90%{transform:translateX(-1px)}100%{transform:none}}
+/* ---------- reveal sheet ---------- */
+.sheet{
+  position:absolute;inset-inline:0;bottom:0;z-index:5;
+  padding:10px 20px calc(18px + env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,rgba(16,30,42,.97),rgba(7,14,21,.995));
+  border-top:1px solid var(--line2);border-radius:26px 26px 0 0;
+  box-shadow:0 -24px 60px -20px rgba(0,0,0,.9);
+  transform:translateY(112%);transition:transform .52s var(--ease);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  will-change:transform;
+}
+.sheet.up{transform:none}
+.sheet::before{
+  content:"";position:absolute;top:0;inset-inline:22%;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(46,230,197,.45),transparent);
+}
+.sheet-handle{width:34px;height:3.5px;border-radius:99px;background:rgba(255,255,255,.16);margin:0 auto 12px}
+.verdict{display:flex;align-items:center;gap:9px;font:800 13px/1 var(--sans)}
+.verdict .badge{
+  width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;
+  color:#04231f;background:var(--green);box-shadow:0 0 16px -4px rgba(61,220,151,.9);
+}
+.verdict.bad .badge{background:var(--red);color:#2a0508;box-shadow:0 0 16px -4px rgba(242,99,107,.9)}
+.verdict.ok{color:var(--green)}
+.verdict.bad{color:var(--red)}
+.dx{margin:11px 0 0;font:800 20px/1.3 var(--sans);letter-spacing:-.015em;color:var(--ink)}
+html[dir="rtl"] .dx{line-height:1.45}
+.expl{margin:7px 0 15px;font-size:13.5px;line-height:1.62;color:var(--ink2)}
+html[dir="rtl"] .expl{line-height:1.8}
+.sheet-bar{height:2px;border-radius:99px;background:rgba(255,255,255,.08);margin-top:12px;overflow:hidden}
+.sheet-bar i{display:block;height:100%;width:0;background:var(--teal);border-radius:99px}
+/* ---------- end screen ---------- */
+#s-end{justify-content:flex-start;text-align:center}
+.end-body{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;min-height:0}
+.end-head{display:flex;flex-direction:column;align-items:center;gap:9px}
+.end-title{margin:0;font-size:clamp(24px,7vw,30px);font-weight:800;letter-spacing:-.02em}
+html[dir="rtl"] .end-title{letter-spacing:0}
+.ring{position:relative;width:min(58vw,232px);aspect-ratio:1;margin:26px auto 22px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:9;stroke-linecap:round}
+.ring .ring-bg{stroke:rgba(255,255,255,.07)}
+.ring .ring-fg{
+  stroke:url(#ringGrad);stroke-dasharray:553;stroke-dashoffset:553;
+  transition:stroke-dashoffset 1.1s var(--ease);
+  filter:drop-shadow(0 0 10px rgba(46,230,197,.55));
+}
+.ring-mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.ring-mid b{font:800 clamp(40px,13vw,54px)/1 var(--sans);letter-spacing:-.035em;font-variant-numeric:tabular-nums;
+  background:linear-gradient(180deg,#fff,#9df0e2);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ring-mid span{
+  font:700 11px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--teal);
+  padding:6px 12px;border-radius:99px;background:rgba(46,230,197,.09);border:1px solid rgba(46,230,197,.25);
+}
+html[dir="rtl"] .ring-mid span{letter-spacing:0}
+.end-stats{display:flex;gap:8px}
+.stat{flex:1;padding:12px 8px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.stat b{display:block;font:800 17px/1 var(--sans);font-variant-numeric:tabular-nums}
+.stat span{display:block;margin-top:5px;font-size:10.5px;color:var(--muted)}
+.new-best{
+  display:inline-flex;align-items:center;gap:6px;margin:14px auto 0;padding:6px 12px;border-radius:99px;
+  font:700 11px/1 var(--sans);color:#04231f;background:linear-gradient(180deg,#ffe08a,#f7b955);
+  box-shadow:0 8px 24px -10px rgba(247,185,85,.9);
+  animation:pop .5s var(--ease) both;
+}
+@keyframes pop{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
+@media (max-height:660px){
+  .chips{margin-top:16px}
+  .how{gap:6px;margin-top:10px}
+  .how-row{font-size:12px}
+  .ecg{height:26px;margin-bottom:10px}
+  .symptom{font-size:15px;line-height:1.55}
+  .opt{min-height:50px;padding:11px 14px;font-size:14px}
+  .ring{width:min(46vw,190px);margin:14px auto 14px}
+  .dx{font-size:18px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.12s !important}
+}
+</style>
+</head>
+<body>
+<div class="bg"><span class="glow a"></span><span class="glow b"></span><span class="grid"></span></div>
+<div id="app">
+
+  <!-- ============ START ============ -->
+  <section class="screen is-active" id="s-start">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h3l2-5 3 10 2.5-6 2 3h5"/></svg>
+      <span>ALPHA MED</span>
+    </div>
+    <div class="hero">
+      <div class="ecg"><svg viewBox="0 0 320 34" preserveAspectRatio="none"><path d="M0 17 H52 l7 -11 l6 22 l7 -19 l6 8 H120 l7 -13 l6 26 l7 -22 l6 9 H320"/></svg></div>
+      <h1 class="title" data-i18n="title">شخّصني</h1>
+      <p class="sub" data-i18n="subtitle">اقرأ الأعراض، واختر التشخيص الصح قبل ما الوقت يخلص. عندك ٣ قلوب بس.</p>
+      <div class="chips">
+        <div class="chip"><b id="chipBest">0</b><span data-i18n="best">أفضل نتيجة</span></div>
+        <div class="chip"><b id="chipCases">0</b><span data-i18n="cases">حالة</span></div>
+        <div class="chip"><b>4</b><span data-i18n="subjects">مواد</span></div>
+      </div>
+      <div class="how">
+        <div class="how-row"><span class="hi">♥♥♥</span><span data-i18n="how1">٣ قلوب. الغلطة أو انتهاء الوقت بياخد قلب.</span></div>
+        <div class="how-row"><span class="hi">×3</span><span data-i18n="how2">إجابات صح ورا بعض ترفع المضاعف وتزوّد النقط.</span></div>
+        <div class="how-row"><span class="hi">✓</span><span data-i18n="how3">بعد كل إجابة تعرف التشخيص الصح وسببه.</span></div>
+      </div>
+      <div class="subj">
+        <div class="subj-label" data-i18n="chooseSubject">المادة</div>
+        <div class="subj-row" id="subjRow"></div>
+      </div>
+    </div>
+    <p class="disclaimer" data-i18n="disclaimer">لعبة تعليمية للتسلية. مش بديل عن استشارة طبيب.</p>
+    <div class="spacer"></div>
+    <button class="cta" id="btnStart"><span data-i18n="start">ابدأ التشخيص</span></button>
+    <div class="foot">
+      <button class="pill js-lang" id="btnLang">EN</button>
+      <button class="pill js-sound" aria-pressed="false"><span data-i18n="sound">صوت</span></button>
+    </div>
+  </section>
+
+  <!-- ============ PLAY ============ -->
+  <section class="screen" id="s-play">
+    <div class="hud">
+      <div class="hearts" id="hearts"></div>
+      <div class="hud-mid">
+        <div class="score" id="score">0</div>
+        <div class="combo" id="combo" data-lvl="0"><b>×1</b><i data-i18n="combo">كومبو</i></div>
+      </div>
+      <button class="icon-btn js-lang" id="btnLang2">EN</button>
+    </div>
+    <div class="timer" id="timer"><div class="timer-fill" id="timerFill"></div></div>
+    <div class="stage">
+      <article class="record" id="record">
+        <div class="rec-head"><span class="case-no" id="caseNo">CASE 01</span><span class="tag" id="caseTag"></span></div>
+        <div class="rec-body">
+          <div class="rec-label" data-i18n="complaint">الشكوى الرئيسية</div>
+          <p class="symptom" id="symptom"></p>
+        </div>
+        <div class="rec-foot"><span class="dot"></span><span data-i18n="pick">اختر التشخيص</span><span class="rec-line"></span></div>
+        <svg class="rec-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
+      </article>
+      <div class="options" id="options"></div>
+    </div>
+    <div class="sheet" id="sheet" aria-live="polite">
+      <div class="sheet-handle"></div>
+      <div class="verdict" id="verdict"><span class="badge" id="vBadge">✓</span><span id="vText"></span></div>
+      <div class="dx" id="dx"></div>
+      <div class="expl" id="expl"></div>
+      <button class="cta small" id="btnNext"><span data-i18n="next">التالي</span></button>
+      <div class="sheet-bar"><i id="sheetBar"></i></div>
+    </div>
+  </section>
+
+  <!-- ============ END ============ -->
+  <section class="screen" id="s-end">
+    <div class="end-body">
+    <div class="end-head">
+      <div class="kicker" data-i18n="over">انتهت الجلسة</div>
+      <h2 class="end-title" data-i18n="scoreTitle">نتيجتك</h2>
+      <div class="end-subj" id="endSubj"></div>
+    </div>
+    <div class="ring">
+      <svg viewBox="0 0 200 200">
+        <defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#5df0d5"/><stop offset="100%" stop-color="#0f9e8b"/>
+        </linearGradient></defs>
+        <circle class="ring-bg" cx="100" cy="100" r="88"/>
+        <circle class="ring-fg" id="ringFg" cx="100" cy="100" r="88"/>
+      </svg>
+      <div class="ring-mid"><b id="endScore">0</b><span id="endGrade"></span></div>
+    </div>
+    <div id="newBestWrap"></div>
+    <div class="end-stats">
+      <div class="stat"><b id="endBest">0</b><span data-i18n="best">أفضل نتيجة</span></div>
+      <div class="stat"><b id="endCombo">0</b><span data-i18n="longest">أطول كومبو</span></div>
+      <div class="stat"><b id="endCorrect">0</b><span data-i18n="correct">إجابات صح</span></div>
+    </div>
+    </div>
+    <button class="cta" id="btnAgain"><span data-i18n="again">العب تاني</span></button>
+    <div class="foot">
+      <button class="pill js-lang">EN</button>
+      <button class="pill js-sound" aria-pressed="false"><span data-i18n="sound">صوت</span></button>
+    </div>
+  </section>
+</div>
+<script>
+/* ===== Answer labels: [English, العربية] ===== */
+var DX = {
+  abx_generic:["Oral antibiotics","مضاد حيوي بالفم"],
+  achondroplasia:["Achondroplasia","لاتخلق الغضروف"],
+  acromegaly:["Acromegaly","ضخامة النهايات"],
+  addison:["Primary adrenal insufficiency","قصور الكظر الأولي"],
+  airway_theatre:["Keep the child calm and secure the airway in theatre","تهدئة الطفل وتأمين مجرى الهواء في العمليات"],
+  alpha_block:["Alpha blockade first","حجب مستقبلات ألفا أولاً"],
+  amebicabscess:["Amoebic liver abscess","خراج الكبد الأميبي"],
+  anxiety:["Anxiety disorder","اضطراب القلق"],
+  app_appendicectomy:["Proceed to appendicectomy","الذهاب لاستئصال الزائدة"],
+  appendicectomy:["Appendicectomy","استئصال الزائدة"],
+  appendicitis:["Acute appendicitis","التهاب الزائدة الدودية الحاد"],
+  asd:["Atrial septal defect","عيب الحاجز الأذيني"],
+  asthma:["Asthma","الربو"],
+  barium:["Barium enema","حقنة شرجية بالباريوم"],
+  beta_first:["Beta blocker first","حاجب بيتا أولاً"],
+  biliaryatresia:["Biliary atresia","انسداد القنوات الصفراوية"],
+  biopsy_first:["Renal biopsy before treatment","خزعة كلوية قبل العلاج"],
+  boerhaave:["Boerhaave syndrome","متلازمة بورهاف"],
+  bp_only:["Blood pressure only","الضغط فقط"],
+  breastca:["Breast carcinoma","سرطان الثدي"],
+  breastcyst:["Breast cyst","كيس الثدي"],
+  breastjaundice:["Breastfeeding jaundice","اصفرار الرضاعة الطبيعية"],
+  bronch_first:["Bronchoscopy with lavage first","منظار قصبي وغسيل أولاً"],
+  bronchiolitis:["Bronchiolitis","التهاب القصيبات"],
+  brucella:["Brucellosis","داء البروسيلات"],
+  ca_malignancy:["Hypercalcaemia of malignancy","فرط كالسيوم خبيث"],
+  cap_abx:["Antibiotics for community-acquired pneumonia","مضاد حيوي لالتهاب رئوي مكتسب"],
+  cellulitis:["Cellulitis","التهاب النسيج الخلوي"],
+  cellulitis_abx:["IV antibiotics for cellulitis","مضاد حيوي وريدي لالتهاب النسيج الخلوي"],
+  central_hypo:["Central hypothyroidism","قصور درق مركزي"],
+  chickenpox:["Chickenpox","الجديري المائي"],
+  chloroquine:["Chloroquine","كلوروكين"],
+  cholangioca:["Cholangiocarcinoma","سرطان الأقنية الصفراوية"],
+  cholangitis:["Acute cholangitis","التهاب الأقنية الصفراوية الحاد"],
+  chole:["Acute cholecystitis","التهاب المرارة الحاد"],
+  ckd:["Chronic kidney disease","المرض الكلوي المزمن"],
+  clinical_score:["Absence of cough with tender anterior nodes and fever","غياب الكحة مع غدد أمامية مؤلمة وحرارة"],
+  colonoscopy:["Colonoscopy","منظار القولون"],
+  crc:["Colorectal cancer","سرطان القولون والمستقيم"],
+  croup:["Croup","الخُنّاق (التهاب الحنجرة والرغامى)"],
+  ct_colon:["CT colonography","التصوير المقطعي للقولون"],
+  ct_scan:["CT abdomen with contrast","أشعة مقطعية على البطن بالصبغة"],
+  ct_then_lp:["CT head, then lumbar puncture","أشعة مقطعية للرأس ثم بزل قطني"],
+  cushing:["Cushing's syndrome","متلازمة كوشينغ"],
+  cushing_adrenal:["Adrenal Cushing's syndrome","كوشينغ كظري المنشأ"],
+  cushing_ectopic:["Ectopic ACTH syndrome","متلازمة ACTH خارج النخامية"],
+  cushing_pituitary:["Pituitary Cushing's disease","كوشينغ نخامي المنشأ"],
+  dengue:["Dengue fever","حمى الضنك"],
+  dengue_leak:["Dengue with plasma leakage","ضنك مع تسرّب بلازما"],
+  dengue_simple:["Dengue without warning signs","ضنك بلا علامات إنذار"],
+  dexamethasone:["A single dose of oral dexamethasone","جرعة واحدة ديكساميثازون بالفم"],
+  di:["Diabetes insipidus","البوال التفه"],
+  disc:["Lumbar disc herniation","الانزلاق الغضروفي القطني"],
+  discharge_analgesia:["Discharge with analgesia and review in 48 hours","خروج بمسكّنات ومراجعة بعد ٤٨ ساعة"],
+  diuretic:["A diuretic for the blood pressure","مدر بولي للضغط"],
+  diuretics:["Diuretics for the oedema","مدرات بول للتورّم"],
+  diverticular:["Diverticular bleeding","نزيف الرتوج"],
+  diverticulitis:["Acute diverticulitis","التهاب رتوج حاد"],
+  dka:["Diabetic ketoacidosis","الحُماض الكيتوني السكري"],
+  dka_bicarb:["IV bicarbonate with subcutaneous insulin","بيكربونات وريدية مع إنسولين تحت الجلد"],
+  dka_fluids:["IV saline, then a fixed-rate insulin infusion with potassium","محلول ملحي وريدي ثم إنسولين بمعدل ثابت مع بوتاسيوم"],
+  drug_eruption:["Drug eruption","طفح دوائي"],
+  dvt:["Deep vein thrombosis","الخثار الوريدي العميق"],
+  dvt_scan:["Doppler ultrasound for a DVT","دوبلر للخثار الوريدي"],
+  ebv:["Infectious mononucleosis","كثرة الوحيدات العدوائية"],
+  endocarditis:["Infective endocarditis","التهاب شغاف القلب الجرثومي"],
+  epididymitis_abx:["Antibiotics for epididymo-orchitis, review in 48 hours","مضاد حيوي لالتهاب البربخ ومراجعة بعد ٤٨ ساعة"],
+  epilepsy:["Epilepsy","الصرع"],
+  ercp:["ERCP","منظار القنوات الصفراوية والبنكرياس"],
+  exudate_only:["Tonsillar exudate","صديد على اللوزتين"],
+  febseizure:["Febrile seizure","تشنّج حروري"],
+  fever_only:["Fever above 38","حرارة فوق ٣٨"],
+  fibroadenoma:["Fibroadenoma","ورم غدي ليفي"],
+  fissure:["Anal fissure","الشق الشرجي"],
+  fit:["Faecal immunochemical test","اختبار الدم الخفي في البراز"],
+  gastriculcer:["Gastric ulcer","قرحة المعدة"],
+  gastro:["Acute gastroenteritis","التهاب معدي معوي حاد"],
+  gastro_fluids:["IV fluids and an antiemetic for gastroenteritis","سوائل وريدية ومضاد قيء للنزلة المعوية"],
+  gastro_obs:["Oral rehydration and home observation","محلول معالجة جفاف ومتابعة في البيت"],
+  gerd:["Gastro-oesophageal reflux disease","ارتجاع المريء"],
+  gi_bleed:["Lower gastrointestinal bleed","نزيف من السبيل الهضمي السفلي"],
+  gout_nsaid:["NSAIDs for gout","مضادات التهاب للنقرس"],
+  hemorrhoids:["Haemorrhoids","البواسير"],
+  hepa:["Acute hepatitis A","التهاب الكبد A الحاد"],
+  hepb:["Acute hepatitis B","التهاب الكبد B الحاد"],
+  hernia_observe:["Reassure and observe the hernia in clinic","طمأنة ومتابعة الفتق في العيادة"],
+  herpes:["Genital herpes","الهربس التناسلي"],
+  hida:["HIDA scan","مسح الهيدا"],
+  hiv_test_tmp:["HIV test with high-dose co-trimoxazole","اختبار HIV مع كوتريموكسازول بجرعة عالية"],
+  hydrocele:["Hydrocele","قيلة مائية"],
+  hyperpara:["Primary hyperparathyroidism","فرط جارات الدرق الأولي"],
+  hyperthyroid:["Hyperthyroidism (Graves' disease)","فرط نشاط الدرق (داء غريفز)"],
+  hypo:["Hypoglycaemia","نقص سكر الدم"],
+  hypo_glucose:["IV glucose and observation","جلوكوز وريدي ومتابعة"],
+  hypothyroid:["Hypothyroidism","قصور الدرق"],
+  ibs:["Irritable bowel syndrome","القولون العصبي"],
+  ibs_reassure:["Reassurance and treat as irritable bowel","طمأنة وعلاج كقولون عصبي"],
+  iganeph:["IgA nephropathy","اعتلال كبيبات IgA"],
+  immediate_surgery:["Straight to adrenalectomy","استئصال الكظر مباشرة"],
+  impetigo:["Impetigo","القوباء"],
+  inguinalhernia:["Uncomplicated inguinal hernia","فتق إربي غير معقّد"],
+  intubate:["Immediate intubation on the ward","تنبيب فوري في العنبر"],
+  intussusception:["Intussusception","التداخل المعوي"],
+  intussusception_enema:["Air enema reduction","تقليل بالحقنة الهوائية"],
+  itp:["Immune thrombocytopenia","فرفرية نقص الصفيحات المناعية"],
+  iv_artesunate:["Intravenous artesunate","أرتيسونات وريدي"],
+  kawasaki:["Kawasaki disease","داء كاواساكي"],
+  kawasaki_ivig:["IVIG and aspirin for Kawasaki disease","IVIG وأسبرين لداء كاواساكي"],
+  lap_perf:["Emergency laparotomy for perforation","فتح بطن طارئ لثقب"],
+  lepto:["Leptospirosis","داء البريميات"],
+  limbischaemia:["Acute limb ischaemia","نقص تروية الطرف الحاد"],
+  lp_first:["Lumbar puncture before antibiotics","بزل قطني قبل المضاد الحيوي"],
+  lymphoma:["Lymphoma","اللمفوما"],
+  malaria:["Malaria","الملاريا"],
+  mallory:["Mallory-Weiss tear","تمزّق مالوري-فايس"],
+  marasmus:["Marasmus","الهزال"],
+  mastitis:["Mastitis","التهاب الضرع"],
+  measles:["Measles","الحصبة"],
+  measles_enceph:["Measles encephalitis","التهاب دماغ حصبي"],
+  measles_pneu:["Measles pneumonia","التهاب رئوي حصبي"],
+  measles_support:["Supportive care for measles","علاج داعم للحصبة"],
+  meningitis:["Bacterial meningitis","التهاب السحايا الجرثومي"],
+  meningitis_abx:["Immediate IV ceftriaxone and dexamethasone","سيفترياكسون وديكساميثازون وريدياً فوراً"],
+  neb_adrenaline:["Nebulised adrenaline and observe","أدرينالين بالاستنشاق ومتابعة"],
+  nebulised_adrenaline:["Nebulised adrenaline","أدرينالين بالاستنشاق"],
+  necrotising_surgery:["Immediate surgical debridement with antibiotics","تنضير جراحي فوري مع مضاد حيوي"],
+  nephritic:["Post-streptococcal glomerulonephritis","التهاب كبيبات كلوي تالٍ للعقديات"],
+  nephro_di:["Nephrogenic diabetes insipidus","بوال تفه كلوي المنشأ"],
+  nephrotic:["Nephrotic syndrome","المتلازمة الكلائية"],
+  observe_feeds:["Encourage feeds and review tomorrow","تشجيع الرضاعة ومراجعة بكرة"],
+  oral_abx:["Oral antibiotics and review tomorrow","مضاد حيوي بالفم ومراجعة بكرة"],
+  oral_act:["Oral artemether-lumefantrine","أرتيميثر-لوميفانترين بالفم"],
+  osmotic_diuresis:["Osmotic diuresis","إدرار أسموزي"],
+  otitisexterna:["Otitis externa","التهاب الأذن الخارجية"],
+  otitismedia:["Acute otitis media","التهاب الأذن الوسطى الحاد"],
+  over_transfuse:["Transfuse to a haemoglobin of 14","نقل دم لهيموغلوبين ١٤"],
+  pancreashead:["Pancreatic head carcinoma","سرطان رأس البنكرياس"],
+  pancreatitis:["Acute pancreatitis","التهاب البنكرياس الحاد"],
+  pancreatitis_fluids:["IV fluids and analgesia without imaging","سوائل وريدية ومسكّنات بلا تصوير"],
+  pathjaundice:["Pathological neonatal jaundice","اصفرار وليدي مرضي"],
+  pcos:["Polycystic ovary syndrome","متلازمة المبيض متعدد الكيسات"],
+  pcp:["Pneumocystis pneumonia","الالتهاب الرئوي بالمتكيسة الرئوية"],
+  perforatedulcer:["Perforated peptic ulcer","قرحة هضمية مثقوبة"],
+  phn:["Post-herpetic neuralgia","ألم عصبي تالٍ للحلأ"],
+  phototherapy:["Phototherapy for jaundice","معالجة ضوئية للاصفرار"],
+  physjaundice:["Physiological jaundice","اصفرار وليدي فسيولوجي"],
+  platelet_check:["Serial platelet counts","متابعة الصفائح"],
+  pneumonia:["Community-acquired pneumonia","التهاب رئوي مكتسب من المجتمع"],
+  postop_hypocalcaemia:["Post-thyroidectomy hypocalcaemia","نقص كالسيوم بعد استئصال الدرق"],
+  ppi_endoscopy:["PPI infusion and endoscopy in 24 hours","تسريب مثبط مضخة ثم منظار خلال ٢٤ ساعة"],
+  prednisolone:["Oral prednisolone","بريدنيزولون بالفم"],
+  primary_syph:["Primary syphilis","الزهري الأولي"],
+  prolactinoma:["Prolactinoma","ورم برولاكتيني"],
+  pseudo_cushing:["Pseudo-Cushing state","حالة كوشينغ كاذبة"],
+  psych_polydipsia:["Psychogenic polydipsia","عطش نفسي"],
+  pyloric_scan:["Ultrasound and correction of electrolytes first","موجات صوتية وتصحيح الكهارل أولاً"],
+  pyloricstenosis:["Hypertrophic pyloric stenosis","تضيّق البواب التضخمي"],
+  redness_only:["Redness of the pharynx","احمرار البلعوم"],
+  rickets:["Nutritional rickets","الكساح الغذائي"],
+  sarcoid:["Sarcoidosis","الساركويد"],
+  sbo_ng:["IV fluids, nasogastric tube and CT abdomen","سوائل وريدية وأنبوبة معدة وأشعة مقطعية"],
+  scarlet:["Scarlet fever","الحمى القرمزية"],
+  scarlet_penicillin:["Penicillin for scarlet fever","بنسلين للحمى القرمزية"],
+  secondary_ai:["Secondary adrenal insufficiency","قصور كظر ثانوي"],
+  sepsis_screen:["Full sepsis screen and IV antibiotics","مسح إنتان كامل ومضاد حيوي وريدي"],
+  sev_lipase:["A lipase six times normal","ليباز ٦ أضعاف الطبيعي"],
+  sev_organ:["Hypoxia and oliguria","نقص الأكسجين وقلة البول"],
+  sev_pain:["Pain needing strong opioids","ألم يحتاج أفيونات قوية"],
+  sev_vomit:["Repeated vomiting","ترجيع متكرر"],
+  siadh:["SIADH","متلازمة الإفراز غير الملائم للهرمون المضاد للإدرار"],
+  stone_analgesia:["Analgesia and stone clinic follow-up","مسكّنات ومتابعة في عيادة الحصوات"],
+  stool_culture:["Stool culture","مزرعة براز"],
+  strangulatedhernia:["Strangulated inguinal hernia","فتق إربي مختنق"],
+  strepthroat:["Streptococcal pharyngitis","التهاب البلعوم العقدي"],
+  strepthroat_penicillin:["Penicillin for streptococcal pharyngitis","بنسلين لالتهاب البلعوم العقدي"],
+  stroke:["Acute ischaemic stroke","السكتة الدماغية الإقفارية الحادة"],
+  subacutethyroiditis:["Subacute thyroiditis","التهاب درق تحت حاد"],
+  subclinical_hypo:["Subclinical hypothyroidism","قصور درق تحت سريري"],
+  syphilis:["Secondary syphilis","الزهري الثانوي"],
+  t1dm:["New-onset type 1 diabetes","داء سكري من النوع الأول حديث الظهور"],
+  t2dm:["Type 2 diabetes mellitus","سكري النوع الثاني"],
+  tb:["Pulmonary tuberculosis","السل الرئوي"],
+  tb_treat:["Start anti-tuberculous treatment","بدء علاج مضاد للسل"],
+  tbnode:["Tuberculous lymphadenitis","التهاب العقد اللمفية السلي"],
+  tetanus:["Tetanus","الكزاز"],
+  tetralogy:["Tetralogy of Fallot","رباعية فالو"],
+  throat_exam:["Examine the throat with a spatula","فحص الحلق بالمبعدة"],
+  tips:["Immediate TIPS","تحويلة داخل الكبد عبر الوداجي فوراً"],
+  tmn_goitre:["Toxic multinodular goitre","التضخّم الدرقي العقدي السام"],
+  tonsillitis:["Tonsillitis","التهاب اللوزتين"],
+  torsion:["Testicular torsion","التواء الخصية"],
+  torsion_explore:["Immediate scrotal exploration","استكشاف الصفن فوراً"],
+  transfusion:["Transfusion alone","نقل دم فقط"],
+  typhoid:["Typhoid fever","حمى التيفوئيد"],
+  typhoid_enceph:["Typhoid encephalopathy","اعتلال دماغي تيفوئيدي"],
+  typhoid_perf:["Ileal perforation","ثقب لفائفي"],
+  urine_monitor:["Urine dipstick for blood and protein","تحليل البول للدم والبروتين"],
+  us_abdomen:["Abdominal ultrasound","موجات صوتية على البطن"],
+  uti:["Urinary tract infection","التهاب مسالك بولية"],
+  variceal_mgmt:["Restrictive transfusion, terlipressin, antibiotics, then banding","نقل دم مقيّد وتيرليبريسين ومضاد حيوي ثم ربط بالمنظار"],
+  varices:["Oesophageal varices","دوالي المريء"],
+  vitd_tox:["Vitamin D toxicity","سمّية فيتامين د"],
+  vsd:["Ventricular septal defect","عيب الحاجز البطيني"],
+  zoster:["Herpes zoster","الحلأ النطاقي"],
+  zoster_ophthalmic:["Ophthalmic herpes zoster","حلأ نطاقي عيني"],
+  zoster_oticus:["Herpes zoster oticus","حلأ نطاقي أذني"]
+};
+var CAT = {
+  surg:["General surgery","الجراحة العامة"],
+  endo:["Endocrinology","الغدد الصماء"],
+  inf:["Infectious disease","الأمراض المعدية"],
+  paeds:["General paediatrics","طب الأطفال"]
+};
+var SUBJECTS = ["all","surg","endo","inf","paeds"];
+var CASES = [
+/* ===== rewritten carried-over cases, exam standard ===== */
+{c:"surg",s:["A 24-year-old man has 18 hours of pain that began around the umbilicus and settled in the right iliac fossa, with anorexia and one vomit. Temperature 37.9, tenderness and guarding at McBurney's point, white cell count 14.8, urine dipstick clear. What is the next best step?","شاب ٢٤ سنة عنده ١٨ ساعة ألم بدأ حوالين السرة واستقر في حفرة الحرقفة اليمين، مع فقدان شهية وترجيع مرة واحدة. الحرارة ٣٧.٩، ألم وشدّ عند نقطة مكبرني، كرات الدم البيضاء ١٤.٨، تحليل البول سليم."],o:["app_appendicectomy","ct_scan","discharge_analgesia","lap_perf"],a:0,e:["A classic migration with localised McBurney tenderness and a raised white count in a young man is enough to operate; CT is for an equivocal picture, such as an older woman with lower abdominal pain.","هجرة كلاسيكية للألم مع ألم موضعي في نقطة مكبرني وارتفاع كرات الدم في شاب تكفي للجراحة؛ الأشعة المقطعية للحالات غير الواضحة مثل سيدة أكبر بألم أسفل البطن."]},
+{c:"surg",s:["A 45-year-old woman has 8 hours of constant right upper quadrant pain after a fatty meal, radiating to the right scapula, with fever 38.2 and a positive Murphy's sign. Bilirubin is normal and the duct is not dilated. What is the next best step?","ست ٤٥ سنة عنده ٨ ساعات ألم مستمر أعلى يمين البطن بعد وجبة دسمة بينتشر لكتف اليمين، مع حرارة ٣٨.٢ وعلامة مورفي إيجابية. البيليروبين طبيعي والقناة غير متوسّعة."],o:["us_abdomen","ercp","ct_scan","hida"],a:0,e:["Ultrasound is the first-line test and shows stones, wall thickening and pericholecystic fluid; ERCP treats duct stones and has no place before imaging.","الموجات فوق الصوتية هي الفحص الأول وبتورّي الحصوات وتسمّك الجدار وسائل حول المرارة؛ ERCP لعلاج حصوات القناة ومكانه ليس قبل التصوير."]},
+{c:"surg",s:["A 48-year-old man has severe epigastric pain boring to the back with vomiting after a binge, lipase six times normal. Twenty-four hours later he is hypoxic on 4 litres of oxygen, has passed 15 mL of urine in 6 hours, calcium 1.9 and glucose 13. Which finding defines severe disease?","رجل ٤٨ سنة عنده ألم شديد في فم المعدة نافذ للظهر مع ترجيع بعد شرب كحول، والليباز ٦ أضعاف الطبيعي. بعد ٢٤ ساعة بقى ناقص أكسجين على ٤ لتر، وخرج ١٥ مل بول في ٦ ساعات، الكالسيوم ١.٩ والسكر ١٣. أي علامة تحدد إن الحالة شديدة؟"],o:["sev_organ","sev_lipase","sev_pain","sev_vomit"],a:0,e:["Severity is defined by organ failure or local complications such as hypoxia and oliguria, not by the lipase level, pain score or vomiting.","شدة التهاب البنكرياس بتتحدد بفشل الأعضاء أو مضاعفات موضعية زي نقص الأكسجين وقلة البول، مش بمستوى الليباز أو شدة الألم أو الترجيع."]},
+{c:"surg",s:["A 72-year-old has 4 months of looser stools and 6 kg weight loss, with no visible bleeding. Haemoglobin is 8.2 with an MCV of 72, ferritin is low, and abdominal examination is normal. What is the next best step?","رجل ٧٢ سنة عنده ٤ شهور براز أطرى ونزول ٦ كيلو بلا نزيف ظاهر. الهيموغلوبين ٨.٢ مع MCV ٧٢، الفيريتين منخفض، والفحص البطني طبيعي."],o:["colonoscopy","fit","ct_colon","barium"],a:0,e:["Iron-deficiency anaemia with a change in bowel habit in an older adult needs colonoscopy for tissue diagnosis; a faecal test is for low-risk screening and cannot exclude cancer here.","أنيميا نقص حديد مع تغيّر نظام التبرّز في كبير السن بتحتاج منظار قولون لتشخيص نسيجي؛ اختبار البراز للفحص المبكر منخفض الخطورة ومش بيستبعد السرطان هنا."]},
+{c:"surg",s:["A 52-year-old with known cirrhosis has fresh haematemesis and melaena. Blood pressure is 88/54, pulse 118, haemoglobin 7.0, and he is confused. What is the most appropriate immediate management?","رجل ٥٢ سنة عنده تليّف كبدي معروف، عنده قيء دم أحمر وبراز أسود. الضغط ٨٨/٥٤، النبض ١١٨، الهيموغلوبين ٧.٠، ومشوّش."],o:["variceal_mgmt","tips","ppi_endoscopy","over_transfuse"],a:0,e:["Suspected variceal bleeding needs resuscitation with restrictive transfusion plus a vasoactive drug and prophylactic antibiotics before band ligation; over-transfusion raises portal pressure and rebleeds.","النزيف الوريدي المشتبه بيحتاج إنعاش بنقل دم مقيّد مع دواء وعائي ومضاد حيوي وقائي قبل الربط بالمنظار؛ نقل الدم الزائد بيرفع ضغط الباب ويرجّع النزيف."]},
+{c:"surg",s:["A 34-year-old vomited repeatedly after a night of drinking, then brought up fresh blood. He is now stable with no liver disease and takes no NSAIDs. Endoscopy shows a longitudinal mucosal tear at the gastro-oesophageal junction with no active bleeding. What is the diagnosis?","رجل ٣٤ سنة رجّع مرات كتير بعد ليلة شرب، وبعدها قيء دم أحمر. حالياً مستقر وبلا مرض كبدي وبياخدش مسكّنات NSAID. المنظار بيورّي تمزّقاً طولياً في الغشاء المخاطي عند اتصال المريء بالمعدة بلا نزيف نشط."],o:["mallory","boerhaave","varices","gastriculcer"],a:0,e:["A mucosal tear at the gastro-oesophageal junction after retching is a Mallory-Weiss tear; Boerhaave is a full-thickness rupture with severe pain, subcutaneous emphysema and mediastinitis.","تمزّق مخاطي عند اتصال المريء بالمعدة بعد الترجيع هو تمزّق مالوري-فايس؛ بورهاف تمزّق كامل السماكة مع ألم شديد وانتفاخ تحت الجلد والتهاب منصف."]},
+{c:"endo",s:["A 15-year-old boy has 4 weeks of thirst and nocturia with 5 kg weight loss despite a good appetite. He is slim, glucose is 20 mmol/L, HbA1c 11%, venous pH 7.36, bicarbonate 21 and urine ketones trace. What is the diagnosis?","شاب ١٥ سنة عنده ٤ أسابيع عطش وتبوّل ليلي ونزول ٥ كيلو رغم شهية كويسة. نحيف، السكر ٢٠، الهيموغلوبين السكري ١١٪، pH وريدي ٧.٣٦، البيكربونات ٢١، وكيتونات البول أثرية."],o:["t1dm","t2dm","di","hyperthyroid"],a:0,e:["A slim adolescent with a short history, marked hyperglycaemia and a high HbA1c has type 1 diabetes; type 2 at this age comes with obesity, acanthosis and a slower onset.","مراهق نحيف بتاريخ قصير وارتفاع واضح في السكر والهيموغلوبين السكري عنده سكري نوع أول؛ النوع الثاني في السن ده بييجي مع سمنة وشواك أسود وبداية أبطأ."]},
+{c:"endo",s:["A 32-year-old woman has 3 months of tremor, palpitations and 4 kg weight loss. The thyroid is diffusely enlarged with a thrill and a bruit, she has lid lag, TSH is suppressed, T4 is high and TSH receptor antibodies are positive. What is the diagnosis?","شابة ٣٢ سنة عندها ٣ شهور رجفة وخفقان ونزول ٤ كيلو. الغدة متضخّمة بانتشار مع اهتزاز ولغط، وعندها تأخر جفن، TSH منخفض، T4 عالي، والأجسام المضادة لمستقبل TSH إيجابية."],o:["hyperthyroid","tmn_goitre","subacutethyroiditis","anxiety"],a:0,e:["A diffuse goitre with a bruit and positive TSH receptor antibodies is Graves' disease; subacute thyroiditis is painful with a low uptake, and a multinodular goitre is nodular rather than smooth.","تضخّم منتشر بلغط مع أجسام مضادة لمستقبل TSH إيجابية هو داء غريفز؛ التهاب الدرق تحت الحاد مؤلم بامتصاص منخفض، والتضخّم العقدي متعدد العقد مش ناعم منتشر."]},
+{c:"endo",s:["A 58-year-old woman has a year of fatigue, 8 kg weight gain, constipation and heavy periods. TSH is 22, free T4 is low, anti-TPO is positive, sodium 130 and creatine kinase is raised. What is the diagnosis?","ست ٥٨ سنة عندها سنة من التعب وزيادة ٨ كيلو وإمساك ودورة غزيرة. TSH ٢٢، T4 الحر منخفض، مضاد TPO إيجابي، الصوديوم ١٣٠، والكرياتين كيناز مرتفع."],o:["hypothyroid","subclinical_hypo","central_hypo","ckd"],a:0,e:["A raised TSH with a low free T4 and positive anti-TPO is primary hypothyroidism; subclinical hypothyroidism keeps a normal free T4, and central disease has a low TSH.","ارتفاع TSH مع انخفاض T4 الحر وإيجابية مضاد TPO هو قصور درق أولي؛ القصور تحت السريري بيبقى فيه T4 طبيعي، والقصور المركزي بيبقى TSH منخفض."]},
+{c:"endo",s:["A 62-year-old has had three kidney stones in two years, plus bone pain and constipation. Calcium is 2.95, phosphate 0.7, alkaline phosphatase raised and PTH is high; a DEXA scan shows reduced bone density. What is the diagnosis?","رجل ٦٢ سنة عمل ٣ حصوات كلوية في سنتين، مع وجع عظام وإمساك. الكالسيوم ٢.٩٥، الفوسفات ٠.٧، الألكالين فوسفاتيز مرتفع، و PTH عالي؛ وقياس كثافة العظم بيورّي نقصاً."],o:["hyperpara","ca_malignancy","vitd_tox","sarcoid"],a:0,e:["High calcium with low phosphate and a raised PTH is primary hyperparathyroidism; malignancy suppresses PTH and vitamin D toxicity raises both calcium and phosphate.","كالسيوم عالي مع فوسفات منخفض و PTH مرتفع هو فرط جارات درق أولي؛ الأورام بتكبت PTH وسمّية فيتامين د بترفع الكالسيوم والفوسفات مع بعض."]},
+{c:"endo",s:["A 40-year-old has attacks of pounding headache, sweating and palpitations with blood pressure 210/120 during attacks. Between attacks he is 150/95 and asymptomatic. Plasma free metanephrines are markedly raised. What is the next step before any surgery?","رجل ٤٠ سنة عنده نوبات صداع خابط وتعرّق وخفقان والضغط ٢١٠/١٢٠ أثناء النوبة. بين النوبات ١٥٠/٩٥ وبلا أعراض. الميتانيفرين الحر في البلازما مرتفع بشكل واضح."],o:["alpha_block","beta_first","immediate_surgery","diuretic"],a:0,e:["Alpha blockade must come first to prevent an intraoperative hypertensive crisis; a beta blocker alone leaves unopposed alpha vasoconstriction.","حجب مستقبلات ألفا لازم يكون الأول لمنع أزمة ضغط أثناء الجراحة؛ حاجب بيتا لوحده بيسيب تضييق الأوعية الألفاوي بدون مقاومة."]},
+{c:"endo",s:["A 38-year-old woman has 2 years of central weight gain, purple abdominal striae, easy bruising and proximal thigh weakness. Blood pressure is 158/96, fasting glucose 8.9, 24-hour urinary free cortisol is raised and ACTH is suppressed. What is the diagnosis?","ست ٣٨ سنة عندها سنتين زيادة وزن مركزية وخطوط بنفسجية على البطن وكدمات سهلة وضعف في عضلات الفخذ. الضغط ١٥٨/٩٦، سكر صائم ٨.٩، الكورتيزول الحر في بول ٢٤ ساعة مرتفع، و ACTH منخفض."],o:["cushing_adrenal","cushing_pituitary","cushing_ectopic","pseudo_cushing"],a:0,e:["Cortisol excess with a suppressed ACTH points to an adrenal source; pituitary and ectopic sources drive ACTH up, and pseudo-Cushing does not suppress on dexamethasone testing.","زيادة الكورتيزول مع كبت ACTH بتشير لمصدر كظري؛ المصادر النخامية وخارج النخامية بترفع ACTH، والكوشينغ الكاذب لا يُكبت باختبار الديكساميثازون."]},
+{c:"endo",s:["A 30-year-old woman has months of fatigue, 7 kg weight loss, nausea and dizziness on standing. Blood pressure is 92/58 lying and 78/48 standing, with darkening of the palmar creases and buccal mucosa. Sodium 128, potassium 5.6, glucose 3.4, cortisol low and ACTH high. What is the diagnosis?","شابة ٣٠ سنة عندها شهور تعب ونزول ٧ كيلو وغثيان ودوخة عند الوقوف. الضغط ٩٢/٥٨ مستلقية و٧٨/٤٨ واقفة، مع تغمّق خطوط الكف والغشاء المخاطي للفم. الصوديوم ١٢٨، البوتاسيوم ٥.٦، السكر ٣.٤، الكورتيزول منخفض و ACTH مرتفع."],o:["addison","secondary_ai","siadh","hypothyroid"],a:0,e:["Low cortisol with a high ACTH and skin hyperpigmentation is primary adrenal insufficiency; secondary disease has a low ACTH and no pigmentation.","كورتيزول منخفض مع ACTH مرتفع وتغمّق الجلد هو قصور كظر أولي؛ القصور الثانوي بيبقى ACTH منخفض وبلا تغمّق."]},
+{c:"endo",s:["Three days after transsphenoidal surgery, a patient passes 3 litres of urine a day. Urine osmolality is 90, serum osmolality 300, sodium 150, glucose normal and urine specific gravity 1.001. What is the diagnosis?","بعد ٣ أيام من جراحة عبر الوتدة الأنفية، مريض بيخرج ٣ لتر بول في اليوم. أسمولية البول ٩٠، أسمولية الدم ٣٠٠، الصوديوم ١٥٠، السكر طبيعي، والكثافة النوعية للبول ١.٠٠١."],o:["di","nephro_di","psych_polydipsia","osmotic_diuresis"],a:0,e:["After pituitary surgery, dilute urine with a rising serum sodium is cranial diabetes insipidus; psychogenic polydipsia gives a low serum osmolality, and nephrogenic disease does not respond to vasopressin.","بعد جراحة النخامية، بول مخفّف مع صوديوم صاعد هو بوال تفه مركزي؛ العطش النفسي بيبقى فيه أسمولية دم منخفضة، والنوع الكلوي لا يستجيب للفازوبريسين."]},
+{c:"endo",s:["A 45-year-old notices his rings no longer fit, his shoes are tighter, he sweats heavily and his vision is going at the sides. Fasting glucose is 8.0, IGF-1 is high and growth hormone fails to suppress during an oral glucose tolerance test. What is the diagnosis?","رجل ٤٥ سنة لاحظ إن خواتمه مش بتدخل وحذاءه ضاق، وبيتعرّق بغزارة، ونظره بيضيع من الجوانب. السكر الصائم ٨.٠، IGF-1 عالي، وهرمون النمو مش بيتكبّت في اختبار تحمّل الجلوكوز."],o:["acromegaly","prolactinoma","hypothyroid","cushing"],a:0,e:["Failure to suppress growth hormone during an oral glucose load with a raised IGF-1 confirms acromegaly; a prolactinoma would present with galactorrhoea and hypogonadism, not acral growth.","عدم كبت هرمون النمو أثناء تحمّل الجلوكوز مع IGF-1 مرتفع يؤكد ضخامة النهايات؛ الورم البرولاكتيني بيظهر بإفراز لبني وقصور غدد تناسلية مش بكبر الأطراف."]},
+{c:"inf",s:["A 30-year-old returns from Nigeria with fever and rigors every 48 hours. He is jaundiced, drowsy, haemoglobin 7.5, platelets 70, creatinine raised and parasitaemia 8% with a normal glucose. What is the next best step?","رجل ٣٠ سنة رجع من نيجيريا بحرارة ورعشة كل ٤٨ ساعة. عنده اصفرار وخمول، الهيموغلوبين ٧.٥، الصفائح ٧٠، الكرياتينين مرتفع، ونسبة الطفيليات ٨٪ والسكر طبيعي."],o:["iv_artesunate","oral_act","chloroquine","transfusion"],a:0,e:["Impaired consciousness, jaundice and renal impairment make this severe falciparum malaria, which needs intravenous artesunate; oral therapy is only for uncomplicated disease.","خمول الوعي مع اصفرار وقصور كلوي بيخليها ملاريا وبقية شديدة وبتحتاج أرتيسونات وريدي؛ العلاج الفموي للحالات غير المعقّدة فقط."]},
+{c:"inf",s:["A 25-year-old has 12 days of fever, abdominal pain and constipation, with a pulse slower than expected and faint rose spots. On day 12 he develops sudden severe abdominal pain and a rigid abdomen; erect chest X-ray shows free air. What is the diagnosis?","شاب ٢٥ سنة عنده ١٢ يوم حرارة وألم بطن وإمساك، والنبض أبطأ من المتوقع مع بقع وردية باهتة. في اليوم ١٢ جاه ألم شديد مفاجئ في البطن وبطن متحجّر؛ وأشعة الصدر واقفاً بتورّي هواء حر."],o:["typhoid_perf","typhoid_enceph","gi_bleed","chole"],a:0,e:["Free air with a rigid abdomen in the third week of typhoid is ileal perforation; typhoid encephalopathy gives drowsiness without peritonism.","هواء حر مع بطن متحجّر في الأسبوع الثالث من التيفوئيد هو ثقب لفيائيّ؛ اعتلال الدماغ التيفوئيدي بيعمل خمولاً بلا علامات بريتونية."]},
+{c:"inf",s:["A 26-year-old has 6 days of high fever, headache and myalgia that has just settled, and now has vomiting and abdominal pain. Platelets are 30, haematocrit has risen 20% from admission, and pulse pressure is narrow with cold peripheries. What is the diagnosis?","شاب ٢٦ سنة عنده ٦ أيام حرارة عالية وصداع وتكسير لسه خفّوا، ودلوقتي عنده ترجيع وألم بطن. الصفائح ٣٠، الهيماتوكريت زاد ٢٠٪ عن وقت الدخول، وفرق النبض ضيق والأطراف باردة."],o:["dengue_leak","dengue_simple","itp","malaria"],a:0,e:["Falling platelets with a rising haematocrit and a narrowing pulse pressure at defervescence mark the plasma-leak phase of dengue; simple dengue has no leakage and a normal haematocrit.","نقص الصفائح مع صعود الهيماتوكريت وضيق فرق النبض وقت نزول الحرارة هي مرحلة تسرّب البلازما في الضنك؛ الضنك البسيط بلا تسرّب وهيماتوكريت طبيعي."]},
+{c:"inf",s:["A 28-year-old man had a painless penile ulcer 6 weeks ago that healed without treatment. He now has fever, generalised lymphadenopathy, a rash on the palms and soles and moist warty lesions around the anus. What is the diagnosis?","شاب ٢٨ سنة كان عنده قرحة غير مؤلمة على العضو قبل ٦ أسابيع وخفت بلا علاج. دلوقتي عنده حرارة وتضخّم غدد منتشر وطفح على راحتي اليدين والأخمصين وآفات ثؤلولية رطبة حوالين الشرج."],o:["syphilis","primary_syph","herpes","drug_eruption"],a:0,e:["A rash on the palms and soles with condylomata lata after a healed chancre is secondary syphilis; primary syphilis is the chancre alone and a drug eruption spares the palms.","طفح على الراحتين والأخمصين مع لآلئ لحمية بعد قرحة خفت هو زهري ثانوي؛ الزهري الأولي قرحة فقط، وطفح الدواء بيسيب الراحتين."]},
+{c:"inf",s:["A 65-year-old has 4 days of burning pain in the right V1 distribution followed by grouped vesicles, and today the tip of his nose is vesicular and the right eye is red with blurred vision. What is the diagnosis?","رجل ٦٥ سنة عنده ٤ أيام ألم حارق في مسار العصب العيني الأيمن وراها فقاعات متجمّعة، والنهاردة طرف أنفه فيه فقاعات وعينه اليمين حمراء وشوفه مشوّش."],o:["zoster_ophthalmic","zoster_oticus","phn","cellulitis"],a:0,e:["Vesicles on the tip of the nose (Hutchinson's sign) with a red eye means ophthalmic zoster and needs urgent ophthalmology review; oticus involves the ear and facial palsy.","فقاعات على طرف الأنف مع احمرار العين معناها حلأ نطاقي عيني وبيحتاج مراجعة عيون فورية؛ النوع الأذني بيصيب الأذن وشلل الوجه."]},
+{c:"inf",s:["A 4-year-old who has had no vaccines has fever, cough, coryza, red eyes and Koplik spots, then a rash spreading down from the face. Five days after the rash appears the fever returns with a respiratory rate of 50 and bilateral crackles. What is the diagnosis?","طفل ٤ سنين ماخدش تطعيمات عنده حرارة وكحة ورشح واحمرار عينين وبقع كوبليك، وبعدها طفح بينتشر من الوش لتحت. بعد ٥ أيام من الطفح رجعت الحرارة مع سرعة تنفس ٥٠ وخراخر في الناحيتين."],o:["measles_pneu","measles_enceph","otitismedia","gastro"],a:0,e:["A new fever with tachypnoea and crackles after the measles rash is measles pneumonia, the commonest cause of death; encephalitis presents with seizures and altered consciousness.","حرارة جديدة مع سرعة تنفس وخراخر بعد طفح الحصبة هي التهاب رئوي حصبي، أشهر أسباب الوفاة؛ التهاب الدماغ بيظهر بتشنّجات وتغيّر وعي."]},
+{c:"inf",s:["An 8-year-old has a sore throat and fever 38.6 but no cough or runny nose, with tonsillar exudate and tender anterior cervical nodes. What finding best supports a bacterial cause?","طفل ٨ سنين عنده التهاب حلق وحرارة ٣٨.٦ بدون كحة أو رشح، مع صديد على اللوزتين وغدد رقبة أمامية مؤلمة. أنهي علامة بتدعم السبب البكتيري أكتر؟"],o:["clinical_score","exudate_only","fever_only","redness_only"],a:0,e:["Absence of cough with tender anterior nodes and fever is the Centor pattern for streptococcal pharyngitis; exudate or redness alone is common in viral infection.","غياب الكحة مع غدد أمامية مؤلمة وحرارة هي نمط سنتور لالتهاب البلعوم العقدي؛ الصديد أو الاحمرار لوحدهم شائعين في العدوى الفيروسية."]},
+{c:"inf",s:["A 35-year-old farm worker has 6 days of fever, jaundice, severe calf pain and red eyes after wading through flood water. Creatinine is 280, platelets 80, bilirubin 6 with an ALT of 120. What is the diagnosis?","مزارع ٣٥ سنة عنده ٦ أيام حرارة واصفرار وألم شديد في السمانة واحمرار عينين بعد خوض مياه فيضان. الكرياتينين ٢٨٠، الصفائح ٨٠، البيليروبين ٦ مع ALT ١٢٠."],o:["lepto","hepb","dengue","malaria"],a:0,e:["Fever with jaundice, calf pain and conjunctival suffusion after flood water is leptospirosis; hepatitis B gives an ALT in the thousands with no calf pain.","حرارة مع اصفرار وألم سمانة واحتقان ملتحمة بعد مياه الفيضان هو داء البريميات؛ التهاب الكبد B بيعمل ALT بالآلاف وبلا ألم سمانة."]},
+{c:"inf",s:["A 32-year-old man has 6 weeks of dry cough, breathlessness on exertion and 10 kg weight loss, with white patches of thrush in the mouth. Oxygen saturation falls from 97% to 86% on walking and the chest X-ray shows bilateral interstitial shadowing. What is the next best step?","رجل ٣٢ سنة عنده ٦ أسابيع كحة ناشفة وضيق نفس مع المجهود ونزول ١٠ كيلو، مع بقع بيضاء (سلاق) في بقّه. الأكسجين بينزل من ٩٧٪ لـ ٨٦٪ وهو ماشي، وأشعة الصدر بتورّي ظلالاً خلالية في الناحيتين."],o:["hiv_test_tmp","tb_treat","bronch_first","cap_abx"],a:0,e:["This is Pneumocystis pneumonia in undiagnosed HIV, so an HIV test with high-dose co-trimoxazole is the immediate step; starting TB treatment without evidence delays the right therapy.","دي التهاب رئوي بالمتكيسة في إيدز غير مشخّص، فالخطوة الفورية اختبار HIV مع كوتريموكسازول بجرعة عالية؛ بدء علاج السل بلا دليل بيأخر العلاج الصح."]},
+{c:"inf",s:["A 19-year-old student has 12 hours of fever, headache, neck stiffness and photophobia, and is now drowsy. There are petechiae on the legs, blood pressure 95/60, and no focal neurology or papilloedema. What is the next best step?","طالب ١٩ سنة عنده ١٢ ساعة حرارة وصداع وتيبّس رقبة وكراهية للضوء، ودلوقتي نعسان. في نزوف نقطية على الرجلين، الضغط ٩٥/٦٠، ومفيش علامات عصبية بؤرية ولا وذمة حليمة."],o:["meningitis_abx","lp_first","ct_then_lp","oral_abx"],a:0,e:["Bacterial meningitis needs parenteral antibiotics immediately; lumbar puncture is deferred only when there are signs of raised intracranial pressure or coagulopathy, and none are present here.","التهاب السحايا الجرثومي بيحتاج مضاد حيوي وريدي فوراً؛ البزل القطني بيتأجل فقط مع علامات ارتفاع ضغط داخل القحف أو اعتلال تخثري، ومفيش حاجة منهم هنا."]},
+{c:"paeds",s:["An 18-month-old has coryza, a barking cough and inspiratory stridor at rest with mild subcostal recession, no drooling and a temperature of 37.8. What is the next best step?","طفل ١٨ شهر عنده رشح وكحة بنباح وصفير شهيقي وقت الراحة مع سحب بسيط تحت الضلوع، بلا سيلان لعاب والحرارة ٣٧.٨."],o:["dexamethasone","nebulised_adrenaline","abx_generic","intubate"],a:0,e:["Mild to moderate croup responds to a single dose of oral dexamethasone; nebulised adrenaline is for severe stridor at rest with distress, and antibiotics have no role.","الخُنّاق الخفيف إلى المتوسط بيستجيب لجرعة واحدة ديكساميثازون بالفم؛ الأدرينالين بالاستنشاق للحالات الشديدة مع ضيق واضح، والمضاد الحيوي مالوش دور."]},
+{c:"paeds",s:["A 4-year-old is unvaccinated, with fever 39.5, drooling, a muffled voice and stridor, sitting forward on his hands with his neck extended. What is the next best step?","طفل ٤ سنين ماخدش تطعيمات، حرارة ٣٩.٥، بيسيل لعابه، صوته مكتوم وعنده صفير شهيقي، وقاعد مايل للأمام على إيديه ورقبته ممدودة."],o:["airway_theatre","throat_exam","neb_adrenaline","oral_abx"],a:0,e:["Suspected epiglottitis needs the child kept calm and the airway secured in theatre with anaesthetics; examining the throat with a spatula can precipitate complete obstruction.","التهاب لسان المزمار المشتبه بيحتاج الحفاظ على هدوء الطفل وتأمين مجرى الهواء في غرفة العمليات مع التخدير؛ فحص الحلق بالمبعدة ممكن يعمل انسداداً كاملاً."]},
+{c:"paeds",s:["A 4-year-old has 2 weeks of periorbital swelling on waking and frothy urine, with 2 kg weight gain. Albumin is 18 g/L, urine protein 4+, there is no blood or casts, blood pressure is 95/60 and complement is normal. What is the next best step?","طفل ٤ سنين عنده أسبوعين تورّم حوالين العين عند الصحيان وبول رغوي مع زيادة ٢ كيلو. الألبومين ١٨، البروتين في البول ٤+، مفيش دم أو أسطوانات، الضغط ٩٥/٦٠ والكومبليمنت طبيعي."],o:["prednisolone","biopsy_first","diuretics","abx_generic"],a:0,e:["A child with nephrotic syndrome, normal blood pressure, no haematuria and normal complement is treated with corticosteroids first; biopsy is reserved for steroid resistance or atypical features.","طفل بالمتلازمة الكلائية بضغط طبيعي وبلا بيلة دموية وكومبليمنت طبيعي بيتعالج بالكورتيزون أولاً؛ الخزعة للحالات المقاومة أو غير النمطية."]},
+{c:"paeds",s:["A 9-year-old has cola-coloured urine and a puffy face 10 days after a sore throat. Blood pressure is 130/85, complement C3 is low, there are red cell casts and urea is raised. What is the diagnosis?","طفل ٩ سنين عنده بول بلون الكولا ووجه متورّم بعد ١٠ أيام من التهاب حلق. الضغط ١٣٠/٨٥، الكومبليمنت C3 منخفض، في أسطوانات حمراء، واليوريا مرتفعة."],o:["nephritic","nephrotic","iganeph","uti"],a:0,e:["Cola urine with hypertension and a low C3 after a streptococcal throat is post-streptococcal glomerulonephritis; IgA nephropathy has a normal complement.","بول بلون الكولا مع ضغط عالي و C3 منخفض بعد التهاب حلق عقدي هو التهاب كبيبات تالٍ للعقديات؛ التهاب كبيبات IgA كومبليمنته طبيعي."]},
+{c:"paeds",s:["A 6-year-old has palpable purpura over both legs and buttocks, painful knees and ankles, and colicky abdominal pain. Platelets are 320 and the coagulation screen is normal. What matters most in follow-up?","طفل ٦ سنين عنده فرفرية محسوسة على الرجلين والمقعدة، وألم في الركبتين والكاحلين، ومغص بطني. الصفائح ٣٢٠ وتوابث التخثر طبيعية. إيه أهم حاجة تتابعها؟"],o:["urine_monitor","platelet_check","stool_culture","bp_only"],a:0,e:["IgA vasculitis can cause nephritis, so serial urine dipsticks for haematuria and protein are the key follow-up; the platelet count is normal by definition.","التهاب الأوعية بالـ IgA ممكن يعمل التهاب كلى، فمتابعة البول للدم والبروتين هي الأهم؛ الصفائح طبيعية بطبيعة المرض."]},
+/* ===== new cases: general surgery ===== */
+{c:"surg",s:["A 46-year-old on regular ibuprofen for knee pain has six hours of sudden severe epigastric pain that spread to the whole abdomen. He lies still with a rigid, silent abdomen and absent bowel sounds; erect chest X-ray shows air under both diaphragms. What is the diagnosis?","رجل ٤٦ سنة بياخد إيبوبروفين بانتظام لوجع الركبة، عنده ٦ ساعات من ألم شديد مفاجئ في فم المعدة انتشر لكل البطن. نايم بلا حركة، بطنه متحجّر وصامت، وأصوات الأمعاء غايبة؛ أشعة الصدر واقفاً بتورّي هواء تحت الحجابين."],o:["perforatedulcer","pancreatitis","chole","appendicitis"],a:0,e:["A rigid silent abdomen with free air under the diaphragm is a perforated ulcer; pancreatitis gives the same severe pain but no free air and normal bowel sounds early on.","بطن متحجّر صامت مع هواء حر تحت الحجاب هو قرحة مثقوبة؛ التهاب البنكرياس بيعمل نفس شدة الألم لكن بلا هواء حر وأصوات أمعاء طبيعية في البداية."]},
+{c:"surg",s:["Three days of colicky central abdominal pain, repeated vomiting and no flatus or stool. He had an appendicectomy at 20. The abdomen is distended and tympanitic with high-pitched bowel sounds, and there is a scar in the right iliac fossa. What is the next best step?","٣ أيام من ألم مغصي في منتصف البطن وترجيع متكرر وعدم خروج غازات أو براز. اتشال له الزائدة وهو عنده ٢٠ سنة. البطن منتفخ وطبلي وأصوات الأمعاء عالية النبرة، وفي أثر جرح في حفرة الحرقفة اليمين."],o:["sbo_ng","gastro_obs","ibs_reassure","pancreatitis_fluids"],a:0,e:["Adhesive small bowel obstruction needs resuscitation, a nasogastric tube and a CT; simple gastroenteritis would still pass flatus and has diarrhoea rather than absolute constipation.","انسداد الأمعاء الدقيقة بالالتصاقات بيحتاج سوائل وأنبوبة معدة وأشعة مقطعية؛ النزلة المعوية لسه بيخرج غازات وعنده إسهال مش إمساك تام."]},
+{c:"surg",s:["A 68-year-old has an 8-hour history of a painful groin swelling that he cannot push back, having had a reducible lump there for years. He has vomited twice. The lump is tender, tense and irreducible with no cough impulse, and the overlying skin is red. What is the diagnosis?","رجل ٦٨ سنة عنده ٨ ساعات من تورّم مؤلم في الأربية مش قادر يرجّعه، وكان عنده كتلة بترجع من سنين. رجّع مرتين. التورّم مؤلم ومشدود ومش بيرجع ومفيش نبضة سعال، والجلد فوقه أحمر."],o:["strangulatedhernia","inguinalhernia","hydrocele","torsion"],a:0,e:["Irreducibility with tenderness, vomiting and skin change means the hernia is strangulated; a simple inguinal hernia stays reducible and painless with a positive cough impulse.","عدم الرجوع مع ألم وترجيع وتغيّر في الجلد معناه فتق مختنق؛ الفتق الإربي البسيط بيرجع وبلا ألم وبنبضة سعال."]},
+{c:"surg",s:["Fever with rigors, jaundice and right upper quadrant pain for two days, with dark urine and pale stools. Bilirubin and alkaline phosphatase are markedly raised and the common bile duct is dilated on ultrasound. What is the diagnosis?","حرارة مع رعشة واصفرار وألم في أعلى يمين البطن من يومين، مع بول غامق وبراز فاتح. البيليروبين والألكالين فوسفاتيز مرتفعين بشكل واضح، والقناة الصفراوية المشتركة متوسّعة بالموجات فوق الصوتية."],o:["cholangitis","chole","hepb","pancreatitis"],a:0,e:["Fever, jaundice and right upper quadrant pain with a dilated duct is ascending cholangitis; cholecystitis gives pain and fever but usually no deep jaundice or duct dilatation.","حرارة واصفرار وألم أعلى يمين البطن مع قناة متوسّعة هو التهاب أقنية صفراوية صاعد؛ التهاب المرارة بيعمل ألم وحرارة لكن عادةً بلا اصفرار عميق أو توسّع في القناة."]},
+{c:"surg",s:["A 58-year-old notices a hard lump in the upper outer quadrant of the breast. It is painless and fixed, the skin over it is dimpled and the nipple is drawn in. There is a hard node in the axilla. What is the diagnosis?","ست ٥٨ سنة لاحظت كتلة صلبة في الربع الخارجي العلوي من الثدي. غير مؤلمة وثابتة، والجلد فوقها منكمش والحلمة مسحوبة للداخل. في غدة صلبة في الإبط."],o:["breastca","fibroadenoma","mastitis","breastcyst"],a:0,e:["A hard fixed lump with skin dimpling, nipple retraction and a hard axillary node is carcinoma; a fibroadenoma is smooth, mobile and does not tether skin.","كتلة صلبة ثابتة مع انكماش الجلد وسحب الحلمة وغدة إبطية صلبة هي سرطان؛ الورم الغدي الليفي ناعم ومتحرك ومش بيسحب الجلد."]},
+{c:"surg",s:["A 21-year-old finds a smooth, rubbery lump in her breast. It is very mobile, non-tender, with no skin or nipple change and no axillary nodes. Ultrasound shows a well-defined hypoechoic oval lesion. What is the diagnosis?","شابة ٢١ سنة لقت كتلة ناعمة مطاطية في ثديها. متحركة جداً، غير مؤلمة، بلا تغيّر في الجلد أو الحلمة وبلا غدد إبطية. الموجات فوق الصوتية بتورّي آفة بيضاوية محدودة الحدود منخفضة الصدى."],o:["fibroadenoma","breastca","breastcyst","mastitis"],a:0,e:["A smooth, highly mobile, well-defined oval mass in a young woman is a fibroadenoma; carcinoma is hard and fixed, and a cyst is fluid-filled on ultrasound.","كتلة ناعمة شديدة الحركة محدودة بيضاوية في شابة هي ورم غدي ليفي؛ السرطان صلب وثابت، والكيس سائل بالموجات."]},
+{c:"surg",s:["Sudden severe pain in the right leg for three hours in a man with atrial fibrillation. The leg is pale and cold below the knee, with absent popliteal and foot pulses, reduced sensation and weakness of dorsiflexion. What is the diagnosis?","ألم شديد مفاجئ في الرجل اليمين من ٣ ساعات في رجل عنده رجفان أذيني. الرجل شاحبة وباردة تحت الركبة، ونبض المأبض والقدم غايب، مع نقص إحساس وضعف في ثني القدم لأعلى."],o:["limbischaemia","dvt","disc","cellulitis"],a:0,e:["Pain, pallor, coldness, absent pulses and a neurological deficit with atrial fibrillation mean an arterial embolus; a DVT causes swelling and calf tenderness but pulses and sensation stay intact.","ألم وشحوب وبرودة وغياب نبض مع نقص عصبي ووجود رجفان أذيني معناه انسداد شرياني بالجسم الصمّامي؛ الخثار الوريدي بيعمل تورّم وألم سمانة لكن النبض والإحساس سليمين."]},
+{c:"surg",s:["A 34-year-old has severe knife-like pain on defecation that lasts an hour each time, with bright red blood streaking the stool. He strains because of constipation. There is a tender tear at the posterior anal margin with a skin tag. What is the diagnosis?","رجل ٣٤ سنة عنده ألم حادّ كالسكين عند التبرّز بيفضل ساعة كل مرة، مع دم أحمر فاتح على البراز. بيعصر بسبب إمساك. في شق مؤلم عند حافة الشرج الخلفية مع زائدة جلدية."],o:["fissure","hemorrhoids","crc","diverticular"],a:0,e:["Pain on defecation lasting an hour with a visible tear is an anal fissure; haemorrhoids bleed painlessly and prolapse rather than cause sharp post-defecation pain.","ألم عند التبرّز بيفضل ساعة مع شق ظاهر هو شق شرجي؛ البواسير بتنزف بلا ألم وبتتدلّى بدل ما تعمل ألم حادّ بعد التبرّز."]},
+{c:"surg",s:["A 15-year-old has sudden severe left testicular pain and vomiting for two hours, with no urinary symptoms or fever. The testis lies high and horizontal, is exquisitely tender, and the cremasteric reflex is absent; lifting the testis does not ease the pain. What is the next best step?","شاب ١٥ سنة عنده ألم شديد مفاجئ في الخصية الشمال وترجيع من ساعتين، بلا أعراض بولية أو حرارة. الخصية عالية وأفقية ومؤلمة جداً، ومنعكس المشمرة غايب؛ ورفع الخصية مش بيخفف الألم."],o:["torsion_explore","epididymitis_abx","stone_analgesia","hernia_observe"],a:0,e:["A high horizontal testis with no cremasteric reflex in a teenager is torsion and needs immediate exploration; epididymo-orchitis usually has fever, urinary symptoms, a preserved reflex and pain relief on lifting the testis.","خصية عالية أفقية مع غياب منعكس المشمرة في مراهق هي التواء وبتحتاج جراحة فورية؛ التهاب البربخ عادةً بحرارة وأعراض بولية ومنعكس موجود وألم بيخف بالرفع."]},
+{c:"surg",s:["A 62-year-old has 3 days of constant left lower abdominal pain, fever 38.5 and constipation, with tenderness and guarding in the left iliac fossa. CT shows a thickened sigmoid with pericolic fat stranding and no free air. What is the diagnosis?","رجل ٦٢ سنة عنده ٣ أيام من ألم مستمر في أسفل يسار البطن وحرارة ٣٨.٥ وإمساك، مع ألم وشدّ عضلي في حفرة الحرقفة اليسار. الأشعة المقطعية بتورّي تسمّك في القولون السيني مع التهاب دهون حوله وبلا هواء حر."],o:["diverticulitis","appendicitis","ibs","crc"],a:0,e:["Fever with left iliac fossa pain and a thickened sigmoid is acute diverticulitis; appendicitis sits on the right, and a malignancy does not produce acute fever with fat stranding.","حرارة مع ألم أسفل يسار البطن وسيناء متسمّكة هو التهاب رتوج حاد؛ الزائدة على اليمين، والورم لا يعمل حرارة حادة مع التهاب دهون."]},
+{c:"surg",s:["A 70-year-old has two weeks of painless deepening jaundice and weight loss. The abdomen is non-tender and a smooth globular mass is palpable below the right costal margin. Bilirubin is 18 mg/dL with a very high alkaline phosphatase and a dilated duct on imaging. What is the diagnosis?","رجل ٧٠ سنة عنده أسبوعين من اصفرار متزايد غير مؤلم ونزول وزن. البطن غير مؤلم وفي كتلة مستديرة ناعمة تُجس تحت الحافة الضلعية اليمين. البيليروبين ١٨ مع ألكالين فوسفاتيز عالي جداً وقناة متوسّعة في التصوير."],o:["pancreashead","chole","hepa","cholangioca"],a:0,e:["Painless progressive jaundice with a palpable gallbladder and a dilated duct is a pancreatic head tumour (Courvoisier); gallstones cause painful jaundice and a shrunken fibrotic gallbladder.","اصفرار متزايد غير مؤلم مع مرارة مجسوسة وقناة متوسّعة هو ورم رأس البنكرياس؛ الحصوات بتعمل اصفرار مؤلم ومرارة ضامرة."]},
+/* ===== new cases: endocrinology ===== */
+{c:"endo",s:["A 19-year-old with type 1 diabetes has 12 hours of vomiting and abdominal pain after a chest infection. He is drowsy, dehydrated with deep sighing respiration and a fruity breath. Glucose is 470 mg/dL, capillary ketones 5.2 mmol/L, bicarbonate 9 mmol/L and potassium 5.6. What is the next best step?","شاب ١٩ سنة عنده سكري نوع أول، عنده ١٢ ساعة ترجيع وألم بطن بعد التهاب صدر. نعسان، مجفّف، بيتنفس بعمق مع تنفّس كوسماول ورِيحة فاكهية. السكر ٤٧٠، الكيتونات ٥.٢، البيكربونات ٩، والبوتاسيوم ٥.٦."],o:["dka_fluids","dka_bicarb","hypo_glucose","gastro_fluids"],a:0,e:["DKA needs IV saline first, then a fixed-rate insulin infusion with potassium replacement; giving bicarbonate is reserved for severe acidosis and does not replace fluid and insulin.","الحُماض الكيتوني بيبدأ بمحلول ملحي وريدي ثم إنسولين بمعدل ثابت مع تعويض بوتاسيوم؛ البيكربونات بتتحفظ للحالات الشديدة ومش بديل عن السوائل والإنسولين."]},
+{c:"endo",s:["A 24-year-old type 1 diabetic on basal-bolus insulin is found sweating, trembling and confused at 3 a.m. after skipping dinner. Capillary glucose is 2.1 mmol/L. He is given oral glucose and is fully orientated within ten minutes. What is the diagnosis?","شاب ٢٤ سنة عنده سكري نوع أول على إنسولين، اتلاقى الساعة ٣ الفجر بيتعرّق وبيرتجف ومش مركّز بعد ما ساب العشاء. السكر ٢.١. أخد جلوكوز بالفم ورجع طبيعي في ١٠ دقائق."],o:["hypo","dka","stroke","anxiety"],a:0,e:["Sweating, tremor and confusion that resolve within minutes of glucose are hypoglycaemia; a stroke would not reverse with sugar alone.","تعرّق ورجفة وتشوّش بيروحوا في دقائق بالجلوكوز هو نقص سكر؛ السكتة مش بترجع بالسكر لوحده."]},
+{c:"endo",s:["A 48-year-old with a BMI of 34 has 3 months of thirst and nocturia. Fasting glucose is 146 mg/dL on two occasions, HbA1c is 7.9%, and there is dark velvety thickening of the axillary skin. He is not ketotic and has no weight loss. What is the diagnosis?","رجل ٤٨ سنة بمؤشر كتلة ٣٤ عنده ٣ شهور عطش وتبوّل ليلي. السكر الصائم ١٤٦ مرتين، والهيموغلوبين السكري ٧.٩٪، وفي تسمّك مخملي غامق في جلد الإبط. مفيش كيتونات ولا نزول وزن."],o:["t2dm","t1dm","di","hyperthyroid"],a:0,e:["Two fasting values above 126 mg/dL with a raised HbA1c and acanthosis nigricans is type 2 diabetes; type 1 presents younger, thinner and often with ketosis.","قراءتان صائمتان فوق ١٢٦ مع هيموغلوبين سكري مرتفع وشواك أسود هو سكري نوع ثاني؛ النوع الأول أصغر سناً وأنحف وغالباً بكيتونات."]},
+{c:"endo",s:["A 29-year-old woman has had no periods for 14 months and expresses milky discharge from both breasts. She has bitemporal headaches and has knocked things over on her left side twice. Prolactin is markedly raised and pregnancy test is negative. What is the diagnosis?","شابة ٢٩ سنة مفيش عندها دورة من ١٤ شهر، وفي إفراز لبني من الثديين. عندها صداع في الجانبين ووقعت حاجات على شمالها مرتين. البرولاكتين مرتفع بشكل واضح واختبار الحمل سلبي."],o:["prolactinoma","pcos","hypothyroid","acromegaly"],a:0,e:["Amenorrhoea, galactorrhoea and a bitemporal field defect point to a prolactin-secreting pituitary adenoma; PCOS causes irregular cycles but no galactorrhoea or field loss.","انقطاع الدورة مع إفراز لبني ونقص مجال النظر الجانبي بيشير لورم نخامي مفرز للبرولاكتين؛ المبيض متعدد الكيسات بيعمل عدم انتظام دورة لكن بلا إفراز لبني أو نقص مجال."]},
+{c:"endo",s:["A 24-year-old has periods every 2 to 4 months since menarche, troublesome facial hair, acne and a BMI of 33. Testosterone is mildly raised, prolactin and TSH are normal, and pelvic ultrasound shows multiple small peripheral follicles. What is the diagnosis?","شابة ٢٤ سنة دورتها كل ٢ لـ ٤ شهور من أول ما بلغت، شعر زائد في الوجه، حبوب، ومؤشر كتلة ٣٣. التستوستيرون مرتفع قليلاً، البرولاكتين والـ TSH طبيعي، والموجات بتورّي جريبات صغيرة متعددة على المحيط."],o:["pcos","prolactinoma","cushing","hypothyroid"],a:0,e:["Oligo-ovulation with clinical hyperandrogenism and polycystic ovaries after other causes are excluded is PCOS; Cushing would add striae, proximal weakness and hypertension.","قلة التبويض مع زيادة أندروجين سريرية ومبايض متعددة الكيسات بعد نفي الأسباب الأخرى هي متلازمة المبيض متعدد الكيسات؛ كوشينغ بيضيف خطوطاً بنفسجية وضعفاً عضلياً وضغطاً مرتفعاً."]},
+{c:"endo",s:["A 66-year-old smoker with a 3 cm lung mass on chest X-ray is confused. Sodium is 118 mmol/L, serum osmolality 250, urine osmolality 620, urine sodium 60, and he is clinically euvolemic with normal skin turgor. What is the diagnosis?","مدخّن ٦٦ سنة عنده كتلة ٣ سم في الرئة بالأشعة ومشوّش. الصوديوم ١١٨، أسمولية الدم ٢٥٠، أسمولية البول ٦٢٠، صوديوم البول ٦٠، وحالته من ناحية السوائل متوازنة وجلده طبيعي."],o:["siadh","addison","di","ckd"],a:0,e:["Euvolemic hyponatraemia with concentrated urine and high urine sodium in a patient with lung cancer is SIADH; Addison's would show postural hypotension, hyperkalaemia and volume depletion.","نقص صوديوم مع سوائل متوازنة وبول مركّز وصوديوم بولي عالي في مريض سرطان رئة هو SIADH؛ قصور الكظر بيورّي هبوط ضغط انتصابي وبوتاسيوم عالي ونقص حجم."]},
+{c:"endo",s:["Two days after total thyroidectomy for Graves' disease, a patient reports tingling around the mouth and in the fingertips, and the hand cramps into spasm when a blood pressure cuff is inflated for a minute. Calcium is 1.72 mmol/L. What is the diagnosis?","بعد يومين من استئصال الدرق الكلي لداء غريفز، المريضة بتشكو من تنميل حوالين الفم وأطراف الصوابع، وإيدها بتتشنج لما كف الضغط ينتفخ دقيقة. الكالسيوم ١.٧٢."],o:["postop_hypocalcaemia","hypothyroid","hyperpara","addison"],a:0,e:["Perioral tingling with carpopedal spasm and a positive Trousseau sign after thyroid surgery is hypocalcaemia from parathyroid injury; hypothyroidism develops over weeks and does not cause tetany.","تنميل حول الفم مع تشنج رسغي وعلامة تروسو إيجابية بعد جراحة الدرق هو نقص كالسيوم بسبب إصابة جارات الدرق؛ قصور الدرق بيظهر على مدى أسابيع ومش بيعمل تيتاني."]},
+{c:"endo",s:["A 38-year-old woman has 3 weeks of palpitations, weight loss and heat intolerance, with a tender, diffusely enlarged thyroid and a raised ESR after a viral illness. TSH is suppressed, T4 high, and radioiodine uptake is very low. What is the diagnosis?","شابة ٣٨ سنة عندها ٣ أسابيع خفقان ونزول وزن وعدم تحمّل حرارة، مع غدة درقية مؤلمة متضخّمة منتشرة و ESR مرتفع بعد مرض فيروسي. TSH منخفض، T4 عالي، وامتصاص اليود المشع منخفض جداً."],o:["subacutethyroiditis","hyperthyroid","postop_hypocalcaemia","anxiety"],a:0,e:["A painful thyroid with a high ESR and low uptake after a viral illness is subacute thyroiditis, which is self-limiting; Graves' gives a painless goitre with high uptake.","غدة مؤلمة مع ESR عالي وامتصاص منخفض بعد مرض فيروسي هي التهاب درق تحت حاد بيلتئم لوحده؛ غريفز بيعمل تضخّماً غير مؤلم بامتصاص عالي."]},
+/* ===== new cases: infectious disease ===== */
+{c:"inf",s:["A 27-year-old intravenous drug user has 6 weeks of fever, night sweats and weight loss. There is a new pansystolic murmur at the apex, splinter haemorrhages, painful nodules on the fingertips and a small infarct on fundoscopy. What is the diagnosis?","شاب ٢٧ سنة بياخد مخدرات وريدياً عنده ٦ أسابيع حرارة وتعرّق ليلي ونزول وزن. في لغط انقباضي جديد عند القمة، نزيف شظري تحت الأظافر، عقد مؤلمة في أطراف الصوابع، واحتشاء صغير في قاع العين."],o:["endocarditis","malaria","typhoid","pcp"],a:0,e:["Fever with a new regurgitant murmur and embolic stigmata in an injecting drug user is infective endocarditis; typhoid gives a step-ladder fever with abdominal signs and no murmur.","حرارة مع لغط ارتجاعي جديد وعلامات صمّامية في متعاطي حقن وريدي هو التهاب شغاف جرثومي؛ التيفوئيد بيعمل حرارة سلمية وأعراض بطن بلا لغط."]},
+{c:"inf",s:["A farmer has 6 weeks of undulant fever with drenching night sweats, low back pain and fatigue, after drinking raw goat's milk. Examination shows sacroiliac tenderness and no rash. What is the diagnosis?","مزارع عنده ٦ أسابيع حرارة متموّجة مع تعرّق ليلي غزير وألم أسفل الظهر وتعب، بعد شرب لبن ماعز غير مبستر. الفحص بيورّي ألم في المفصل العجزي الحرقفي وبلا طفح."],o:["brucella","malaria","tb","typhoid"],a:0,e:["Undulant fever with sweats and sacroiliitis after unpasteurised milk is brucellosis; malaria cycles are regular and would show parasites on a blood film.","حرارة متموّجة مع تعرّق والتهاب مفصل عجزي حرقفي بعد لبن غير مبستر هي البروسيلات؛ الملاريا دورتها منتظمة والطفيلي بيظهر في فيلم الدم."]},
+{c:"inf",s:["A 24-year-old has a week of nausea, right upper quadrant discomfort and dark urine, then jaundice. He had a new sexual partner 2 months ago. ALT is 1250 U/L, bilirubin 5 mg/dL, HBsAg positive and IgM anti-HAV negative. What is the diagnosis?","شاب ٢٤ سنة عنده أسبوع غثيان وعدم راحة أعلى يمين البطن وبول غامق، وبعدها اصفرار. كان له شريك جنسي جديد من شهرين. ALT ١٢٥٠، البيليروبين ٥، HBsAg إيجابي و IgM ضد A سلبي."],o:["hepb","hepa","chole","lepto"],a:0,e:["Acute jaundice with ALT over 1000 and a positive HBsAg is acute hepatitis B; hepatitis A is excluded by the negative IgM and has a shorter incubation.","اصفرار حاد مع ALT فوق ١٠٠٠ و HBsAg إيجابي هو التهاب كبد B حاد؛ التهاب الكبد A بينفي بـ IgM السلبي وحضانته أقصر."]},
+{c:"inf",s:["Ten days after a deep puncture wound from a rusty nail, a farmer has stiffness of the jaw, difficulty opening his mouth, a fixed grimace and painful spasms set off by noise or light. He is fully conscious. What is the diagnosis?","بعد ١٠ أيام من جرح عميق بمسمار صَدِئ، مزارع عنده تيبّس في الفك وصعوبة في فتح بقّه وتكشيرة ثابتة وتشنّجات مؤلمة بتحصل مع الصوت أو النور. واعٍ تماماً."],o:["tetanus","meningitis","stroke","epilepsy"],a:0,e:["Trismus and risus sardonicus with stimulus-triggered spasms in a fully conscious patient after a contaminated wound is tetanus; meningitis has fever, neck stiffness and altered consciousness.","تيبّس الفك وتكشيرة ساردونيك مع تشنّجات بتحصل بالمؤثرات في مريض واعٍ بعد جرح ملوّث هو الكزاز؛ التهاب السحايا بحرارة وتيبّس رقبة وتغيّر وعي."]},
+{c:"inf",s:["A 35-year-old has 10 days of fever, dull right upper quadrant pain and weight loss. The liver is tender and enlarged and the right hemidiaphragm is raised. Ultrasound shows a single 6 cm collection in the right lobe. What is the diagnosis?","رجل ٣٥ سنة عنده ١٠ أيام حرارة وألم باهت أعلى يمين البطن ونزول وزن. الكبد مؤلم ومتضخّم والحجاب الأيمن مرفوع. الموجات بتورّي تجمّع واحد ٦ سم في الفص الأيمن."],o:["amebicabscess","hepa","chole","malaria"],a:0,e:["Fever with a tender enlarged liver and a single right-lobe collection is an amoebic liver abscess; viral hepatitis gives diffuse tenderness with a very high ALT and no collection.","حرارة مع كبد مؤلم متضخّم وتجمّع واحد في الفص الأيمن هو خراج كبد أميبي؛ التهاب الكبد الفيروسي بيعمل ألماً منتشراً و ALT عالٍ جداً وبلا تجمّع."]},
+{c:"inf",s:["A 25-year-old has a painless neck swelling that has grown over 3 months, with evening fever, night sweats and 8 kg weight loss. The nodes are matted and one has ruptured discharging cheesy material. Chest X-ray shows a small apical opacity. What is the diagnosis?","شاب ٢٥ سنة عنده تورّم غير مؤلم في الرقبة بيكبر من ٣ شهور، مع حرارة مسائية وتعرّق ليلي ونزول ٨ كيلو. الغدد متلاصقة وواحدة انفجرت وبتفرّز مادة جبنية. أشعة الصدر بتورّي ظلاً صغيراً في القمة."],o:["tbnode","lymphoma","strepthroat","ebv"],a:0,e:["Chronic matted nodes that caseate, with weight loss and an apical chest lesion, is tuberculous lymphadenitis; lymphoma nodes are rubbery and non-tender but do not discharge caseous material.","غدد متلاصقة متجبنة مع نزول وزن وآفة في قمة الرئة هي التهاب عقد سلي؛ اللمفوما غددها مطاطية غير مؤلمة لكن مش بتفرّز مواد متجبّنة."]},
+{c:"inf",s:["A 52-year-old diabetic has 2 days of rapidly spreading leg pain, swelling and dusky skin after a minor scratch, with fever 39.5, tachycardia, hypotension and crepitus on palpation. Pain is far out of proportion to the visible changes. What is the next best step?","مريض سكري ٥٢ سنة عنده يومين من ألم وتورّم منتشر بسرعة في الرجل وجلد داكن بعد خدش بسيط، مع حرارة ٣٩.٥ وتسارع نبض وهبوط ضغط وطقطقة بالجس. الألم أكبر بكتير من التغيّرات الظاهرة."],o:["necrotising_surgery","cellulitis_abx","dvt_scan","gout_nsaid"],a:0,e:["Pain out of proportion, rapid spread, dusky skin, crepitus and shock mean necrotising fasciitis, which needs immediate surgical debridement with antibiotics; cellulitis is tender and red but has no crepitus or systemic collapse.","ألم أكبر من العلامات وانتشار سريع وجلد داكن وطقطقة وصدمة معناها التهاب لفافة ناخر بيحتاج تنضير جراحي فوري مع مضاد حيوي؛ التهاب النسيج الخلوي أحمر ومؤلم لكن بلا طقطقة أو انهيار عام."]},
+/* ===== new cases: general paediatrics ===== */
+{c:"paeds",s:["A 5-month-old born at term has 3 days of coryza, mild fever and worsening fast breathing with wheeze and fine crackles, and has taken half his usual feeds. He is in respiratory distress with subcostal recession in midwinter. What is the diagnosis?","طفل ٥ شهور مولود في موعده عنده ٣ أيام رشح وحرارة خفيفة وصعوبة تنفس متزايدة مع صفير وخراخر ناعمة، وبياخد نص رضعاته. عنده ضيق تنفس وسحب تحت الضلوع في عز الشتا."],o:["bronchiolitis","pneumonia","asthma","croup"],a:0,e:["A wheezing infant under one year with coryza, fine crackles and feeding difficulty in winter has bronchiolitis; pneumonia gives focal crackles and higher fever rather than diffuse wheeze.","طفل أقل من سنة بصفير ورشح وخراخر ناعمة وصعوبة رضاعة في الشتا عنده التهاب قصيبات؛ الالتهاب الرئوي بيعمل خراخر بؤرية وحرارة أعلى مش صفير منتشر."]},
+{c:"paeds",s:["A 2-year-old has a generalised convulsion lasting 90 seconds during a fever of 39.6. Ninety minutes later he is playful and fully back to normal, with a clear chest, no neck stiffness and no rash. What is the diagnosis?","طفل سنتين عنده تشنّج عام استمر ٩٠ ثانية مع حرارة ٣٩.٦. بعد ساعة ونص لعب ورجع طبيعي تماماً، صدره سليم، مفيش تيبّس رقبة ولا طفح."],o:["febseizure","meningitis","epilepsy","hypo"],a:0,e:["A brief generalised seizure with fever in a child who recovers fully with no meningeal signs is a febrile seizure; meningitis would leave drowsiness, neck stiffness or a rash.","تشنّج عام قصير مع حرارة وطفل بيرجع طبيعي تماماً بلا علامات سحائية هو تشنّج حروري؛ التهاب السحايا بيسيب خمول وتيبّس رقبة أو طفح."]},
+{c:"paeds",s:["A term newborn is visibly jaundiced at 18 hours of age. He is feeding poorly, his bilirubin is 14 mg/dL with a direct fraction of 1.2, and the mother is blood group O with the baby group A. What is the diagnosis?","مولود تام ظهر عليه الاصفرار في عمر ١٨ ساعة. بيرضع ضعيف، البيليروبين ١٤ مع جزء مباشر ١.٢، والأم فصيلة O والطفل A."],o:["pathjaundice","physjaundice","breastjaundice","biliaryatresia"],a:0,e:["Any jaundice in the first 24 hours is pathological, and here the ABO incompatibility with a rising bilirubin needs phototherapy and close monitoring; physiological jaundice appears after 24 to 48 hours in a well baby.","أي اصفرار في أول ٢٤ ساعة مرضي، وهنا عدم توافق ABO مع بيليروبين صاعد بيحتاج ضوء علاجي ومتابعة دقيقة؛ الاصفرار الفسيولوجي بيظهر بعد ٢٤-٤٨ ساعة في طفل سليم."]},
+{c:"paeds",s:["A 7-month-old has 12 hours of episodic screaming with drawing up of the legs and pallor between attacks, then passes a redcurrant-jelly stool. A sausage-shaped mass is felt in the right upper abdomen and the right iliac fossa feels empty. What is the next best step?","طفل ٧ شهور عنده ١٢ ساعة من نوبات صراخ مع ضم الرجلين وشحوب بين النوبات، وبعدها براز بلون جيلي الكشمش. في كتلة بشكل سجق في أعلى يمين البطن وحفرة الحرقفة اليمين فاضية."],o:["intussusception_enema","gastro_fluids","pyloric_scan","appendicectomy"],a:0,e:["The next step is an air or contrast enema, which confirms and usually reduces an intussusception; an appendicectomy is for appendicitis, which does not cause a sausage mass or jelly stool.","الخطوة التالية حقنة شرجية بالهواء أو الصبغة، بتأكد التشخيص وبتقلل التداخل في معظم الحالات؛ استئصال الزائدة للحالات اللي بتشبه الزائدة ومش بتعمل كتلة سجقية أو براز جيلي."]},
+{c:"paeds",s:["A 5-week-old first-born boy has projectile non-bilious vomiting after every feed and is hungry again immediately. There is a firm olive-shaped mass in the right upper abdomen and visible gastric peristalsis. Blood shows chloride 88, potassium 3.1 and bicarbonate 32. What is the diagnosis?","طفل ٥ أسابيع أول مولود عنده ترجيع قذفي غير صفراوي بعد كل رضعة وبيرجع يجوع فوراً. في كتلة صلبة بشكل زيتونة في أعلى يمين البطن وموجات تقلّص معدي ظاهرة. الكلور ٨٨، البوتاسيوم ٣.١، والبيكربونات ٣٢."],o:["pyloricstenosis","gastro","intussusception","gerd"],a:0,e:["Projectile non-bilious vomiting at 3 to 6 weeks with an olive mass and a hypochloraemic hypokalaemic alkalosis is hypertrophic pyloric stenosis; gastroenteritis causes diarrhoea and dehydration with acidosis, not alkalosis.","ترجيع قذفي غير صفراوي في ٣-٦ أسابيع مع كتلة زيتونية وقلاء ونقص كلور وبوتاسيوم هو تضيّق البواب التضخمي؛ النزلة المعوية بتعمل إسهال وجفاف مع حُماض مش قلاء."]},
+{c:"paeds",s:["A 3-year-old has had a fever above 39 for 6 days, with red eyes without discharge, cracked red lips and a strawberry tongue, a polymorphous rash, a red peeling groin and a 2 cm cervical node. CRP is 140. What is the next best step?","طفل ٣ سنين عنده حرارة فوق ٣٩ من ٦ أيام، مع احمرار العينين بلا إفرازات، شفايف حمراء متشققة ولسان فراولة، طفح متعدد الأشكال، احمرار وتقشّر في الأربية، وغدة رقبة ٢ سم. CRP ١٤٠."],o:["kawasaki_ivig","measles_support","scarlet_penicillin","strepthroat_penicillin"],a:0,e:["Six days of fever with mucocutaneous signs, rash and nodes is Kawasaki disease, and IVIG with aspirin is given to prevent coronary artery aneurysms; scarlet fever responds to penicillin and does not spare the lips and eyes this way.","٦ أيام حرارة مع علامات مخاطية جلدية وطفح وغدد هي داء كاواساكي، وبيتعطى IVIG مع أسبرين لمنع تمدد الشرايين التاجية؛ الحمى القرمزية بتستجيب للبنسلين ومش بتعمل كل ده في الشفايف والعينين."]},
+{c:"paeds",s:["A 5-year-old has 2 days of mild fever and an itchy rash of crops of vesicles, some crusted and some fresh, over the trunk, face and scalp. He had a sore throat last week and has had no vaccines. What is the diagnosis?","طفل ٥ سنين عنده يومين حرارة خفيفة وطفح حاكّ من دفعات حويصلات، بعضها متقشّر وبعضها جديد، على الجسم والوش وفروة الرأس. كان عنده التهاب حلق الأسبوع اللي فات وماخدش تطعيمات."],o:["chickenpox","measles","zoster","impetigo"],a:0,e:["Vesicles in crops at different stages of evolution, with itch and mild fever, is chickenpox; impetigo gives honey-crusted lesions around the mouth and nose only.","حويصلات في دفعات بمراحل مختلفة مع حكة وحرارة خفيفة هي الجديري المائي؛ القوباء بتعمل قشور بلون العسل حوالين الفم والأنف فقط."]},
+{c:"paeds",s:["A 2-year-old has pulled at his right ear and cried for 2 days, with fever 38.8 and poor sleep. The tympanic membrane is bulging, red and has reduced movement on pneumatic otoscopy, with fluid behind it. What is the diagnosis?","طفل سنتين بيشد ودنه اليمين وبيعيط من يومين، مع حرارة ٣٨.٨ ونوم متقطع. طبلة الأذن منتفخة وحمراء وحركتها قليلة بالمنظار الهوائي، وفي سائل وراها."],o:["otitismedia","otitisexterna","tonsillitis","meningitis"],a:0,e:["A bulging red immobile drum with fluid behind it is acute otitis media; otitis externa hurts when the pinna is pulled and leaves the drum normal.","طبلة منتفخة حمراء قليلة الحركة مع سائل وراها هي التهاب أذن وسطى حاد؛ التهاب الأذن الخارجية بيوجع مع شد الصيوان والطبلة سليمة."]},
+{c:"paeds",s:["A 14-month-old not yet walking has bow legs, widened wrists and a delayed anterior fontanelle. He was exclusively breastfed for 9 months without supplements and has had little sun exposure. Alkaline phosphatase is high and wrist X-ray shows frayed metaphyses. What is the diagnosis?","طفل ١٤ شهر لسه ما بيمشيش عنده سيقان مقوّسة ورسغين متسعين ويافوخ أمامي متأخر. كان بيرضع طبيعي فقط ٩ شهور بلا مكمّلات وتعرضه للشمس قليل. الألكالين فوسفاتيز عالي وأشعة الرسغ بتورّي نهايات مشعّثة."],o:["rickets","achondroplasia","marasmus","hypothyroid"],a:0,e:["Bow legs, widened wrists, delayed closure and frayed metaphyses in a child without vitamin D is nutritional rickets; achondroplasia is present from birth with short limbs and a normal alkaline phosphatase.","تقوّس السيقان واتساع الرسغين وتأخر الإغلاق ونهايات مشعّثة في طفل بلا فيتامين د هو كساح غذائي؛ لاتخلق الغضروف موجود من الولادة بأطراف قصيرة وألكالين فوسفاتيز طبيعي."]},
+{c:"paeds",s:["A 6-year-old has a sore throat and fever, then a fine red sandpapery rash over the trunk and in the skin creases, a white strawberry tongue and paleness around the mouth with flushed cheeks. What is the diagnosis?","طفل ٦ سنين عنده التهاب حلق وحرارة، وبعدها طفح أحمر ناعم كالصنفرة على الجسم وفي ثنيات الجلد، ولسان فراولة أبيض، وشحوب حوالين الفم مع احمرار الخدين."],o:["scarlet","measles","kawasaki","strepthroat"],a:0,e:["A sandpaper rash with circumoral pallor, Pastia lines and a strawberry tongue after a sore throat is scarlet fever; measles gives cough, coryza, conjunctivitis and a rash spreading from behind the ears.","طفح صنفري مع شحوب حول الفم وخطوط باستيا ولسان فراولة بعد التهاب حلق هو الحمى القرمزية؛ الحصبة بتعمل كحة ورشح والتهاب عين وطفح يبدأ من ورا الأذن."]},
+{c:"paeds",s:["A 3-month-old has fed poorly and sweated during feeds for 3 weeks, with poor weight gain and fast breathing. There is a harsh pansystolic murmur at the left lower sternal edge, a displaced apex and cardiomegaly with increased pulmonary markings on chest X-ray. What is the diagnosis?","طفل ٣ شهور بيرضع ضعيف وبيعمل تعرّق أثناء الرضاعة من ٣ أسابيع، مع ضعف زيادة الوزن وسرعة تنفس. في لغط انقباضي خشن عند الحد السفلي الأيسر للقص، قمة قلب مزاحة، وتضخّم قلب مع زيادة العلامات الرئوية بالأشعة."],o:["vsd","asd","tetralogy","bronchiolitis"],a:0,e:["A pansystolic murmur at the left sternal edge with heart failure and pulmonary overcirculation in an infant is a ventricular septal defect; tetralogy of Fallot presents with cyanosis and a systolic murmur with reduced pulmonary markings.","لغط انقباضي عند الحد القصي مع فشل قلب وزيادة دوران رئوي في رضيع هو عيب حاجز بطيني؛ رباعية فالو بتظهر بزرقة ولغط انقباضي مع نقص العلامات الرئوية."]},
+{c:"paeds",s:["A 5-day-old born at term is not feeding, is floppy and grunting, with a temperature of 36.1, a respiratory rate of 70 and a capillary refill of 4 seconds. The mother had a fever during labour. What is the next best step?","مولود ٥ أيام تام مش بيرضع، مرتخي وبيزعّق، حرارته ٣٦.١، سرعة التنفس ٧٠، وإعادة امتلاء الشعيرات ٤ ثوانٍ. الأم كان عندها حرارة أثناء الولادة."],o:["sepsis_screen","observe_feeds","gastro_fluids","phototherapy"],a:0,e:["Temperature instability, poor feeding, grunting and shock in a neonate with maternal fever needs a full sepsis screen and immediate intravenous antibiotics; observation alone risks death within hours.","عدم ثبات الحرارة وضعف الرضاعة والزعيق والصدمة في وليد مع حرارة أمومية بيحتاج مسحة إنتان كاملة ومضاد حيوي وريدي فوراً؛ المتابعة لوحدها خطرها موت في ساعات."]},
+];
+/* ================= Diagnose Me — game logic ================= */
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+
+  var T = {
+    ar: {
+      title:"شخّصني",
+      subtitle:"اقرأ الحالة، واختر الإجابة الصح قبل ما الوقت يخلص. عندك ٣ قلوب بس.",
+      best:"أفضل نتيجة", cases:"حالة", subjects:"مواد",
+      chooseSubject:"المادة",
+      allSubjects:"كل المواد",
+      how1:"٣ قلوب. الغلطة أو انتهاء الوقت بياخد قلب.",
+      how2:"إجابات صح ورا بعض ترفع المضاعف وتزوّد النقط.",
+      how3:"بعد كل إجابة تعرف الإجابة الصح وسببها.",
+      start:"ابدأ", sound:"صوت",
+      complaint:"الحالة", pick:"اختر الإجابة", combo:"كومبو", next:"التالي",
+      over:"انتهت الجلسة", scoreTitle:"نتيجتك", longest:"أطول كومبو", correct:"إجابات صح",
+      again:"العب تاني",
+      right:"صح", wrong:"غلط", timeout:"الوقت خلص",
+      grades:["طالب طب","مقيم","أخصائي","استشاري","أستاذ"],
+      newBest:"أفضل نتيجة جديدة",
+      disclaimer:"لعبة تعليمية للتسلية. مش بديل عن استشارة طبيب."
+    },
+    en: {
+      title:"Diagnose Me",
+      subtitle:"Read the case and pick the right answer before the clock runs out. You only get three hearts.",
+      best:"Best score", cases:"cases", subjects:"subjects",
+      chooseSubject:"Subject",
+      allSubjects:"All subjects",
+      how1:"3 hearts. A wrong answer or a timeout costs one.",
+      how2:"Correct answers in a row raise the multiplier.",
+      how3:"Every answer reveals the right answer and why.",
+      start:"Start", sound:"Sound",
+      complaint:"Case", pick:"Choose the answer", combo:"combo", next:"Next",
+      over:"Run over", scoreTitle:"Your score", longest:"Longest combo", correct:"Correct",
+      again:"Play again",
+      right:"Correct", wrong:"Wrong", timeout:"Time's up",
+      grades:["Med student","Resident","Specialist","Consultant","Professor"],
+      newBest:"New best score",
+      disclaimer:"An educational game for fun. Not a substitute for a doctor."
+    }
+  };
+
+  var KEY_BEST = "diagnoseMe.best.v3.", KEY_SUBJECT = "diagnoseMe.subject.v1", KEY_COMBO = "diagnoseMe.combo.v1", KEY_SND = "diagnoseMe.sound.v1";
+  var HEARTS = 3, BASE_TIME = 20, MIN_TIME = 10, REVEAL_MS = 3200;
+
+  var S = {
+    lang: "ar",
+    sound: false,
+    subject: "all",
+    screen: "start",
+    deck: [], idx: 0, cur: null, order: [],
+    hearts: HEARTS, score: 0, combo: 0, longest: 0, correctCount: 0,
+    mult: 1, answered: false, running: false,
+    t0: 0, dur: BASE_TIME, left: BASE_TIME, raf: 0, revealTimer: 0, lastTick: 99
+  };
+
+  function load(k, d){ try{ var v = localStorage.getItem(k); return v === null ? d : v; }catch(e){ return d; } }
+  function save(k, v){ try{ localStorage.setItem(k, String(v)); }catch(e){} }
+  function bestFor(s){ return parseInt(load(KEY_BEST + s, "0"), 10) || 0; }
+  var bestCombo = parseInt(load(KEY_COMBO, "0"), 10) || 0;
+  S.sound = load(KEY_SND, "0") === "1";
+  S.subject = load(KEY_SUBJECT, "all");
+  if(SUBJECTS.indexOf(S.subject) < 0) S.subject = "all";
+
+  /* ---------- sound ---------- */
+  var ac = null;
+  function actx(){
+    if(!S.sound) return null;
+    if(!ac){ var C = window.AudioContext || window.webkitAudioContext; if(!C) return null; ac = new C(); }
+    if(ac.state === "suspended"){ ac.resume(); }
+    return ac;
+  }
+  function tone(freq, at, dur, type, vol, glideTo){
+    var c = actx(); if(!c) return;
+    var o = c.createOscillator(), g = c.createGain();
+    o.type = type || "sine";
+    o.frequency.setValueAtTime(freq, c.currentTime + at);
+    if(glideTo) o.frequency.exponentialRampToValueAtTime(glideTo, c.currentTime + at + dur);
+    g.gain.setValueAtTime(0.0001, c.currentTime + at);
+    g.gain.exponentialRampToValueAtTime(vol || 0.06, c.currentTime + at + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + at + dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(c.currentTime + at); o.stop(c.currentTime + at + dur + 0.02);
+  }
+  function sfx(name){
+    if(!S.sound) return;
+    if(name === "right"){ tone(784, 0, 0.13, "sine", 0.055); tone(1175, 0.07, 0.16, "sine", 0.045); }
+    else if(name === "wrong"){ tone(190, 0, 0.22, "triangle", 0.07, 110); }
+    else if(name === "timeout"){ tone(240, 0, 0.14, "square", 0.04, 150); tone(150, 0.12, 0.2, "square", 0.035, 95); }
+    else if(name === "combo"){ tone(1046, 0, 0.09, "sine", 0.04); tone(1318, 0.06, 0.1, "sine", 0.035); tone(1568, 0.12, 0.14, "sine", 0.03); }
+    else if(name === "tick"){ tone(900, 0, 0.05, "square", 0.022); }
+    else if(name === "end"){ tone(523, 0, 0.16, "sine", 0.05); tone(392, 0.14, 0.2, "sine", 0.045); tone(262, 0.3, 0.3, "sine", 0.04); }
+    else if(name === "start"){ tone(523, 0, 0.1, "sine", 0.045); tone(784, 0.08, 0.14, "sine", 0.04); }
+  }
+
+  /* ---------- helpers ---------- */
+  function shuffle(a){
+    var b = a.slice();
+    for(var i = b.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)); var t = b[i]; b[i] = b[j]; b[j] = t; }
+    return b;
+  }
+  function el(tag, cls, txt){ var e = document.createElement(tag); if(cls) e.className = cls; if(txt != null) e.textContent = txt; return e; }
+  function pad2(n){ return n < 10 ? "0" + n : "" + n; }
+  function pool(){ return S.subject === "all" ? CASES.slice() : CASES.filter(function(c){ return c.c === S.subject; }); }
+  function subjectLabel(k){
+    if(k === "all") return T[S.lang].allSubjects;
+    return CAT[k] ? CAT[k][S.lang === "ar" ? 1 : 0] : k;
+  }
+
+  /* ---------- i18n ---------- */
+  function applyI18n(){
+    var t = T[S.lang];
+    document.documentElement.lang = S.lang;
+    document.documentElement.dir = S.lang === "ar" ? "rtl" : "ltr";
+    var nodes = document.querySelectorAll("[data-i18n]");
+    for(var i = 0; i < nodes.length; i++){
+      var k = nodes[i].getAttribute("data-i18n");
+      if(t[k] != null) nodes[i].textContent = t[k];
+    }
+    var langBtns = document.querySelectorAll(".js-lang");
+    for(var j = 0; j < langBtns.length; j++) langBtns[j].textContent = S.lang === "ar" ? "EN" : "عربي";
+    var sndBtns = document.querySelectorAll(".js-sound");
+    for(var m = 0; m < sndBtns.length; m++) sndBtns[m].setAttribute("aria-pressed", S.sound ? "true" : "false");
+    renderSubjects();
+    updateChips();
+    $("endSubj").textContent = subjectLabel(S.subject);
+  }
+
+  function renderSubjects(){
+    var row = $("subjRow");
+    if(!row) return;
+    row.innerHTML = "";
+    for(var i = 0; i < SUBJECTS.length; i++){
+      var k = SUBJECTS[i];
+      var b = el("button", "subj-chip");
+      b.type = "button";
+      b.setAttribute("aria-pressed", k === S.subject ? "true" : "false");
+      b.setAttribute("data-k", k);
+      var n = k === "all" ? CASES.length : CASES.filter(function(c){ return c.c === k; }).length;
+      b.appendChild(document.createTextNode(subjectLabel(k)));
+      var cnt = el("b", null, String(n));
+      b.appendChild(cnt);
+      b.addEventListener("click", (function(key){
+        return function(){ selectSubject(key); };
+      })(k));
+      row.appendChild(b);
+    }
+  }
+
+  function updateChips(){
+    $("chipCases").textContent = pool().length;
+    $("chipBest").textContent = bestFor(S.subject);
+  }
+
+  function selectSubject(k){
+    S.subject = k;
+    save(KEY_SUBJECT, k);
+    var chips = document.querySelectorAll(".subj-chip");
+    for(var i = 0; i < chips.length; i++) chips[i].setAttribute("aria-pressed", chips[i].getAttribute("data-k") === k ? "true" : "false");
+    updateChips();
+    $("endSubj").textContent = subjectLabel(k);
+  }
+
+  /* ---------- screens ---------- */
+  function show(id){
+    var screens = document.querySelectorAll(".screen");
+    for(var i = 0; i < screens.length; i++) screens[i].classList.toggle("is-active", screens[i].id === "s-" + id);
+    S.screen = id;
+  }
+
+  /* ---------- hearts ---------- */
+  var HEART_PATH = "M12 20.5s-7.5-4.6-9.4-9A5.2 5.2 0 0 1 12 6.2a5.2 5.2 0 0 1 9.4 5.3c-1.9 4.4-9.4 9-9.4 9z";
+  function renderHearts(lostIndex){
+    var box = $("hearts");
+    box.innerHTML = "";
+    for(var i = 0; i < HEARTS; i++){
+      var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      var p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      p.setAttribute("d", HEART_PATH);
+      svg.appendChild(p);
+      svg.setAttribute("class", i < S.hearts ? "h-on" : "h-off" + (i === lostIndex ? " h-dead" : ""));
+      box.appendChild(svg);
+    }
+  }
+
+  /* ---------- HUD ---------- */
+  function paintHud(){
+    $("score").textContent = S.score;
+    var c = $("combo");
+    c.setAttribute("data-lvl", String(S.mult - 1));
+    c.querySelector("b").textContent = "×" + S.mult;
+  }
+  function bumpScore(){
+    var s = $("score");
+    s.classList.remove("bump");
+    void s.offsetWidth;
+    s.classList.add("bump");
+  }
+  function popCombo(){
+    var c = $("combo");
+    c.classList.remove("pop");
+    void c.offsetWidth;
+    c.classList.add("pop");
+  }
+
+  /* ---------- case rendering ---------- */
+  function repaintCase(){
+    if(!S.cur) return;
+    var c = S.cur, l = S.lang === "ar" ? 1 : 0;
+    $("symptom").textContent = c.s[l];
+    $("caseTag").textContent = CAT[c.c][l];
+    $("caseNo").textContent = (S.lang === "ar" ? "حالة " : "CASE ") + pad2(S.idx + 1);
+    var opts = $("options").children;
+    for(var i = 0; i < opts.length; i++){
+      var key = opts[i].getAttribute("data-k");
+      opts[i].querySelector(".txt").textContent = DX[key][l];
+    }
+    if(S.answered){
+      $("dx").textContent = DX[c.o[c.a]][l];
+      $("expl").textContent = c.e[l];
+      var kind = $("vText").getAttribute("data-kind");
+      if(kind) $("vText").textContent = kind === "right" ? T[S.lang].right : (kind === "wrong" ? T[S.lang].wrong : T[S.lang].timeout);
+    }
+  }
+
+  function renderCase(){
+    var c = S.cur, l = S.lang === "ar" ? 1 : 0;
+    var rec = $("record");
+    rec.classList.remove("in");
+    void rec.offsetWidth;
+    rec.classList.add("in");
+
+    $("symptom").textContent = c.s[l];
+    $("caseTag").textContent = CAT[c.c][l];
+    $("caseNo").textContent = (S.lang === "ar" ? "حالة " : "CASE ") + pad2(S.idx + 1);
+
+    var box = $("options");
+    box.innerHTML = "";
+    var letters = ["A", "B", "C", "D"];
+    for(var i = 0; i < S.order.length; i++){
+      var key = S.order[i];
+      var b = el("button", "opt");
+      b.type = "button";
+      b.setAttribute("data-k", key);
+      b.style.setProperty("--i", i);
+      var k = el("span", "key", letters[i]);
+      var tx = el("span", "txt", DX[key][l]);
+      b.appendChild(k); b.appendChild(tx);
+      b.addEventListener("click", onPick);
+      box.appendChild(b);
+    }
+    $("sheet").classList.remove("up");
+    S.answered = false;
+  }
+
+  /* ---------- timer ---------- */
+  function stopTimer(){ if(S.raf) cancelAnimationFrame(S.raf); S.raf = 0; S.running = false; }
+  function tick(){
+    if(!S.running) return;
+    var now = performance.now();
+    var left = Math.max(0, S.dur - (now - S.t0) / 1000);
+    S.left = left;
+    var p = left / S.dur;
+    $("timerFill").style.transform = "scaleX(" + p.toFixed(4) + ")";
+    var tm = $("timer");
+    tm.classList.toggle("warn", p <= 0.45 && p > 0.22);
+    tm.classList.toggle("crit", p <= 0.22);
+    var secs = Math.ceil(left);
+    if(secs <= 3 && secs !== S.lastTick && secs > 0){ S.lastTick = secs; sfx("tick"); }
+    if(left <= 0){ stopTimer(); onTimeout(); return; }
+    S.raf = requestAnimationFrame(tick);
+  }
+  function startTimer(){
+    S.dur = Math.max(MIN_TIME, BASE_TIME - Math.floor(S.idx / 4));
+    S.left = S.dur;
+    S.lastTick = 99;
+    $("timerFill").style.transform = "scaleX(1)";
+    $("timer").classList.remove("warn", "crit");
+    S.t0 = performance.now();
+    S.running = true;
+    if(S.raf) cancelAnimationFrame(S.raf);
+    S.raf = requestAnimationFrame(tick);
+  }
+
+  /* ---------- answers ---------- */
+  function multFor(combo){ return 1 + Math.min(4, Math.floor(combo / 3)); }
+
+  function onPick(e){
+    if(S.answered) return;
+    var btn = e.currentTarget;
+    var key = btn.getAttribute("data-k");
+    var right = S.cur.o[S.cur.a];
+    S.answered = true;
+    stopTimer();
+
+    var opts = $("options").children;
+    for(var i = 0; i < opts.length; i++){
+      var k = opts[i].getAttribute("data-k");
+      if(k === right) opts[i].classList.add("right");
+      else if(k === key) opts[i].classList.add("wrong");
+      else opts[i].classList.add("dim");
+    }
+
+    if(key === right){
+      S.combo++;
+      S.correctCount++;
+      if(S.combo > S.longest) S.longest = S.combo;
+      var prevMult = S.mult;
+      S.mult = multFor(S.combo);
+      var timeBonus = Math.round(S.left * 10);
+      S.score += (100 + timeBonus) * S.mult;
+      paintHud(); bumpScore();
+      if(S.mult > prevMult){ popCombo(); sfx("combo"); } else { sfx("right"); }
+      reveal("right");
+    } else {
+      S.combo = 0; S.mult = 1;
+      S.hearts--;
+      paintHud();
+      renderHearts(S.hearts);
+      sfx("wrong");
+      reveal("wrong");
+    }
+  }
+
+  function onTimeout(){
+    if(S.answered) return;
+    S.answered = true;
+    var right = S.cur.o[S.cur.a];
+    var opts = $("options").children;
+    for(var i = 0; i < opts.length; i++){
+      if(opts[i].getAttribute("data-k") === right) opts[i].classList.add("right");
+      else opts[i].classList.add("dim");
+    }
+    S.combo = 0; S.mult = 1;
+    S.hearts--;
+    paintHud();
+    renderHearts(S.hearts);
+    sfx("timeout");
+    reveal("timeout");
+  }
+
+  function reveal(kind){
+    var t = T[S.lang], l = S.lang === "ar" ? 1 : 0;
+    var v = $("verdict"), vt = $("vText"), badge = $("vBadge");
+    v.classList.toggle("bad", kind !== "right");
+    v.classList.toggle("ok", kind === "right");
+    vt.setAttribute("data-kind", kind);
+    vt.textContent = kind === "right" ? t.right : (kind === "wrong" ? t.wrong : t.timeout);
+    badge.textContent = kind === "right" ? "✓" : (kind === "wrong" ? "✕" : "⏱");
+    $("dx").textContent = DX[S.cur.o[S.cur.a]][l];
+    $("expl").textContent = S.cur.e[l];
+    var bar = $("sheetBar");
+    bar.style.transition = "none"; bar.style.width = "0%";
+    $("sheet").classList.add("up");
+    void bar.offsetWidth;
+    bar.style.transition = "width " + REVEAL_MS + "ms linear";
+    bar.style.width = "100%";
+    clearTimeout(S.revealTimer);
+    S.revealTimer = setTimeout(next, REVEAL_MS);
+  }
+
+  /* ---------- flow ---------- */
+  function next(){
+    clearTimeout(S.revealTimer);
+    if(S.hearts <= 0){ endRun(); return; }
+    $("sheet").classList.remove("up");
+    S.idx++;
+    if(S.idx >= S.deck.length){ S.deck = S.deck.concat(shuffle(pool())); }
+    S.cur = S.deck[S.idx];
+    S.order = shuffle(S.cur.o);
+    renderCase();
+    startTimer();
+  }
+
+  function startRun(){
+    var p = pool();
+    if(!p.length) return;
+    S.deck = shuffle(p);
+    S.idx = 0; S.hearts = HEARTS; S.score = 0; S.combo = 0; S.mult = 1;
+    S.longest = 0; S.correctCount = 0; S.answered = false;
+    S.cur = S.deck[0];
+    S.order = shuffle(S.cur.o);
+    $("sheet").classList.remove("up");
+    renderHearts(-1);
+    paintHud();
+    $("endSubj").textContent = subjectLabel(S.subject);
+    show("play");
+    renderCase();
+    startTimer();
+    sfx("start");
+  }
+
+  function endRun(){
+    stopTimer();
+    clearTimeout(S.revealTimer);
+    var t = T[S.lang];
+    var best = bestFor(S.subject);
+    var isBest = S.score > best;
+    if(isBest){ best = S.score; save(KEY_BEST + S.subject, best); }
+    if(S.longest > bestCombo){ bestCombo = S.longest; save(KEY_COMBO, bestCombo); }
+    $("endScore").textContent = "0";
+    $("endBest").textContent = best;
+    $("endCombo").textContent = S.longest;
+    $("endCorrect").textContent = S.correctCount;
+    $("endSubj").textContent = subjectLabel(S.subject);
+    var gradeIdx = S.score >= 4000 ? 4 : S.score >= 2600 ? 3 : S.score >= 1400 ? 2 : S.score >= 600 ? 1 : 0;
+    $("endGrade").textContent = t.grades[gradeIdx];
+    $("newBestWrap").innerHTML = isBest ? '<div class="new-best">★ ' + t.newBest + "</div>" : "";
+    updateChips();
+    show("end");
+    sfx("end");
+
+    var ring = $("ringFg");
+    ring.style.strokeDashoffset = "553";
+    var pct = Math.min(1, S.score / 3000);
+    setTimeout(function(){ ring.style.strokeDashoffset = String(553 * (1 - pct)); }, 80);
+
+    var target = S.score, shown = 0, steps = 26;
+    var step = Math.max(1, Math.round(target / steps));
+    var iv = setInterval(function(){
+      shown += step;
+      if(shown >= target){ shown = target; clearInterval(iv); }
+      $("endScore").textContent = shown;
+    }, 26);
+  }
+
+  /* ---------- controls ---------- */
+  function toggleLang(){
+    S.lang = S.lang === "ar" ? "en" : "ar";
+    applyI18n();
+    if(S.screen === "play" && S.cur) repaintCase();
+  }
+  function toggleSound(){
+    S.sound = !S.sound;
+    save(KEY_SND, S.sound ? "1" : "0");
+    var btns = document.querySelectorAll(".js-sound");
+    for(var i = 0; i < btns.length; i++) btns[i].setAttribute("aria-pressed", S.sound ? "true" : "false");
+    if(S.sound){ actx(); tone(660, 0, 0.1, "sine", 0.05); }
+  }
+
+  $("btnStart").addEventListener("click", startRun);
+  $("btnAgain").addEventListener("click", startRun);
+  $("btnNext").addEventListener("click", function(e){ e.stopPropagation(); next(); });
+  $("sheet").addEventListener("click", function(){ next(); });
+  var langBtns = document.querySelectorAll(".js-lang");
+  for(var i = 0; i < langBtns.length; i++) langBtns[i].addEventListener("click", function(e){ e.stopPropagation(); toggleLang(); });
+  var sndBtns = document.querySelectorAll(".js-sound");
+  for(var j = 0; j < sndBtns.length; j++) sndBtns[j].addEventListener("click", function(e){ e.stopPropagation(); toggleSound(); });
+
+  document.addEventListener("keydown", function(e){
+    if(S.screen === "play" && !S.answered && /^[1-4]$/.test(e.key)){
+      var opts = $("options").children;
+      var idx = parseInt(e.key, 10) - 1;
+      if(opts[idx]) opts[idx].click();
+    } else if(e.key === "Enter" || e.key === " "){
+      if(S.screen === "play" && S.answered){ next(); }
+      else if(S.screen === "start"){ startRun(); }
+      else if(S.screen === "end"){ startRun(); }
+    }
+  });
+
+  /* ---------- boot ---------- */
+  applyI18n();
+  renderHearts(-1);
+  paintHud();
+})();
+</script>
+</body>
+</html>
