@@ -36,6 +36,14 @@ app.disable('x-powered-by');
 
 app.use(express.urlencoded({ extended: false, limit: '2mb' }));
 app.use(express.json({ limit: '2mb' }));
+
+/* The sign-in and sign-up pages are never stored by the browser. They carry no
+   freshness headers of their own, and a cached copy shown on a stalled mobile
+   connection can put back content the server has already changed. */
+app.use((req, res, next) => {
+  if (req.path === '/login' || req.path === '/signup') res.set('Cache-Control', 'no-store');
+  next();
+});
 app.use(express.static(path.join(ROOT, 'public'), { maxAge: '7d', extensions: ['html'] }));
 app.use('/media', express.static(path.join(ROOT, 'media'), { maxAge: '1d' }));
 
