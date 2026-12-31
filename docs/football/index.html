@@ -108,7 +108,8 @@ html[dir="rtl"] h1{letter-spacing:0;line-height:1.1}
 .tbl{width:100%;border-collapse:separate;border-spacing:0 4px;font:600 11.5px/1 var(--sans);margin-top:10px;table-layout:fixed}
 .tbl th{font:700 8.5px/1 var(--mono);letter-spacing:.08em;color:var(--muted);text-transform:uppercase;padding:0 3px 2px;text-align:center}
 .tbl th.l,.tbl td.l{text-align:start}
-.tbl td{padding:8px 3px;text-align:center;background:rgba(255,255,255,.03);color:var(--ink2)}
+.tbl td{padding:8px 3px;text-align:center;background:rgba(255,255,255,.03);color:var(--ink2);unicode-bidi:isolate}
+.tbl td.mono{direction:ltr}
 .tbl tr td:first-child{border-start-start-radius:9px;border-end-start-radius:9px;padding-inline-start:7px}
 .tbl tr td:last-child{border-start-end-radius:9px;border-end-end-radius:9px;padding-inline-end:7px}
 .tbl tr.me td{background:rgba(184,242,74,.13);color:var(--ink)}
@@ -121,7 +122,7 @@ html[dir="rtl"] h1{letter-spacing:0;line-height:1.1}
 .tbl td.pts{font-weight:800;color:var(--lime)}
 .reslist{display:flex;flex-direction:column;gap:6px;margin-top:14px}
 .reslist .r{display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:11px;background:rgba(255,255,255,.035);border:1px solid var(--line);font:600 11.5px/1 var(--sans);color:var(--ink2)}
-.reslist .r b{margin-inline-start:auto;font-family:var(--mono);font-size:12px;color:var(--ink)}
+.reslist .r b{margin-inline-start:auto;font-family:var(--mono);font-size:12px;color:var(--ink);direction:ltr;unicode-bidi:isolate}
 .reslist .r canvas{width:18px;height:18px}
 .reslist .hd{font:700 9px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:4px}
 .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
@@ -129,7 +130,7 @@ html[dir="rtl"] h1{letter-spacing:0;line-height:1.1}
 .big{font-size:clamp(30px,10vw,42px);font-weight:900;letter-spacing:-.02em;line-height:1}
 .resline{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:6px}
 .resline .rb{width:62px;height:62px;flex:0 0 62px}
-.resline .rs{font:900 44px/1 var(--sans);letter-spacing:.01em;font-variant-numeric:tabular-nums}
+.resline .rs{font:900 44px/1 var(--sans);letter-spacing:.01em;font-variant-numeric:tabular-nums;unicode-bidi:isolate}
 .resWord{margin-top:10px;font:900 26px/1 var(--sans)}
 .resWord.win{color:var(--lime)} .resWord.loss{color:var(--red)} .resWord.draw{color:var(--amber)}
 .center{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;min-height:0}
