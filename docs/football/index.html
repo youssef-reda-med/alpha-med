@@ -623,7 +623,7 @@ function draw(){
     drawBall();
     drawParticles();
   }
-  drawLighting();
+  if(!PERF.low) drawLighting();
   drawVignette();
 }
 
@@ -753,11 +753,12 @@ function drawStands(){
   lineW(-19,PH+19, PW+19,PH+19, 8);
   // crowd
   if(!CROWD) buildCrowd();
+  var stepC = PERF.low ? 2 : 1;
   for(var g2=0; g2<CROWD_GROUPS.length; g2++){
     var grp = CROWD_GROUPS[g2];
     G.fillStyle = grp.col;
     G.beginPath();
-    for(var c=0;c<grp.items.length;c++){
+    for(var c=0;c<grp.items.length;c+=stepC){
       var d = grp.items[c];
       var pp = proj(d.x, d.y);
       var sz = Math.max(1, d.r*CAM.zoom*pp.s*0.17);
@@ -2018,11 +2019,18 @@ function togglePause(){
 
 /* ---------- loop ---------- */
 var lastT = 0, rafId = 0;
+var PERF = { avg:16.7, low:false };
 function loop(t){
   rafId = requestAnimationFrame(loop);
   if(!lastT) lastT = t;
   var dt = (t - lastT)/1000;
   lastT = t;
+  var ms = dt*1000;
+  if(ms > 0 && ms < 200){
+    PERF.avg = PERF.avg*0.9 + ms*0.1;
+    if(PERF.avg > 21 && !PERF.low) PERF.low = true;
+    else if(PERF.avg < 14 && PERF.low) PERF.low = false;
+  }
   if(dt > 0.05) dt = 0.05;
   if(dt <= 0) dt = 0.001;
   readKeyboard(dt);
