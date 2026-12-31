@@ -362,14 +362,14 @@ html[dir="rtl"] .ring-mid span{letter-spacing:0}
     <div class="hero">
       <div class="ecg"><svg viewBox="0 0 320 34" preserveAspectRatio="none"><path d="M0 17 H52 l7 -11 l6 22 l7 -19 l6 8 H120 l7 -13 l6 26 l7 -22 l6 9 H320"/></svg></div>
       <h1 class="title" data-i18n="title">شخّصني</h1>
-      <p class="sub" data-i18n="subtitle">اقرأ الأعراض، واختر التشخيص الصح قبل ما الوقت يخلص. عندك ٣ قلوب بس.</p>
+      <p class="sub" id="subtitleEl" data-i18n="subtitle">اقرأ الأعراض، واختر التشخيص الصح قبل ما الوقت يخلص. عندك ٣ قلوب بس.</p>
       <div class="chips">
         <div class="chip"><b id="chipBest">0</b><span data-i18n="best">أفضل نتيجة</span></div>
         <div class="chip"><b id="chipCases">0</b><span data-i18n="cases">حالة</span></div>
         <div class="chip"><b>4</b><span data-i18n="subjects">مواد</span></div>
       </div>
       <div class="how">
-        <div class="how-row"><span class="hi">♥♥♥</span><span data-i18n="how1">٣ قلوب. الغلطة أو انتهاء الوقت بياخد قلب.</span></div>
+        <div class="how-row"><span class="hi">♥♥♥</span><span id="how1El" data-i18n="how1">٣ قلوب. الغلطة أو انتهاء الوقت بياخد قلب.</span></div>
         <div class="how-row"><span class="hi">×3</span><span data-i18n="how2">إجابات صح ورا بعض ترفع المضاعف وتزوّد النقط.</span></div>
         <div class="how-row"><span class="hi">✓</span><span data-i18n="how3">بعد كل إجابة تعرف التشخيص الصح وسببه.</span></div>
       </div>
@@ -765,6 +765,8 @@ var CASES = [
       fast:"سريع",
       allSubjects:"كل المواد",
       how1:"٣ قلوب. الغلطة أو انتهاء الوقت بياخد قلب.",
+      how1NoClock:"٣ قلوب. الغلطة بس هي اللي بتاخد قلب.",
+      subtitleNoClock:"اقرأ الحالة على راحتك، واختر الإجابة الصح. مفيش وقت بيخلص.",
       how2:"إجابات صح ورا بعض ترفع المضاعف وتزوّد النقط.",
       how3:"بعد كل إجابة تعرف الإجابة الصح وسببها.",
       start:"ابدأ", sound:"صوت",
@@ -787,6 +789,8 @@ var CASES = [
       fast:"Fast",
       allSubjects:"All subjects",
       how1:"3 hearts. A wrong answer or a timeout costs one.",
+      how1NoClock:"3 hearts. Only a wrong answer costs one.",
+      subtitleNoClock:"Read the case at your own pace and pick the right answer. There is no clock.",
       how2:"Correct answers in a row raise the multiplier.",
       how3:"Every answer reveals the right answer and why.",
       start:"Start", sound:"Sound",
@@ -894,6 +898,7 @@ var CASES = [
     renderSubjects();
     renderPace();
     updateChips();
+    updateCopy();
     $("endSubj").textContent = subjectLabel(S.subject);
   }
 
@@ -918,6 +923,13 @@ var CASES = [
     }
   }
 
+  function updateCopy(){
+    var t = T[S.lang], clocked = S.pace !== "none";
+    var sub = $("subtitleEl"), h1 = $("how1El");
+    if(sub) sub.textContent = clocked ? t.subtitle : t.subtitleNoClock;
+    if(h1) h1.textContent = clocked ? t.how1 : t.how1NoClock;
+  }
+
   function renderPace(){
     var row = $("paceRow");
     if(!row) return;
@@ -938,6 +950,7 @@ var CASES = [
     save(KEY_PACE, S.pace);
     var chips = document.querySelectorAll(".pace-chip");
     for(var i = 0; i < chips.length; i++) chips[i].setAttribute("aria-pressed", chips[i].getAttribute("data-k") === S.pace ? "true" : "false");
+    updateCopy();
   }
 
   function updateChips(){
