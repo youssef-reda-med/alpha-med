@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#060d14">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="شخّصني">
+
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="شخّصني — لعبة تشخيص طبي سريعة. Diagnose Me — a fast one-thumb medical diagnosis game.">
@@ -480,7 +486,7 @@ var DX = {
   colonoscopy:["Colonoscopy","منظار القولون"],
   crc:["Colorectal cancer","سرطان القولون والمستقيم"],
   croup:["Croup","الخُنّاق (التهاب الحنجرة والرغامى)"],
-  ct_colon:["CT colonography","منظار القولون المقطعي"],
+  ct_colon:["CT colonography","التصوير المقطعي للقولون"],
   ct_scan:["CT abdomen with contrast","أشعة مقطعية على البطن بالصبغة"],
   ct_then_lp:["CT head, then lumbar puncture","أشعة مقطعية للرأس ثم بزل قطني"],
   cushing:["Cushing's syndrome","متلازمة كوشينغ"],
@@ -1192,6 +1198,13 @@ var CASES = [
       else if(S.screen === "end"){ startRun(); }
     }
   });
+
+  /* ---------- installable app ---------- */
+  if("serviceWorker" in navigator && location.protocol.indexOf("http") === 0){
+    window.addEventListener("load", function(){
+      navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).catch(function(){});
+    });
+  }
 
   /* ---------- boot ---------- */
   applyI18n();
