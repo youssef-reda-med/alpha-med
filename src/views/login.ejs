@@ -16,6 +16,7 @@
       <button class="btn btn-primary btn-lg btn-block"><%= t('auth.login.cta') %></button>
     </form>
     <a class="auth-alt" href="/signup"><%= t('auth.toSignup') %></a>
+    <% if (process.env.SHOW_DEMO_LOGINS === '1') { %>
     <div class="demo-box">
       <div class="demo-title"><%- icon('info', 15) %><%= t('auth.demo.title') %></div>
       <p class="muted small"><%= t('auth.demo.body') %></p>
@@ -23,6 +24,7 @@
       <code>teacher@alphamed.app · teacher1234</code>
       <code>admin@alphamed.app · admin1234</code>
     </div>
+    <% } %>
   </div>
 </main>
 <%- include('partials/footer') %>
