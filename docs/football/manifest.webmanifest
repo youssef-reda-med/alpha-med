@@ -1,0 +1,20 @@
+{
+  "name": "دوري · League Football",
+  "short_name": "دوري",
+  "description": "لعبة كرة قدم أركيد: فريقك ضد خمسة أندية في موسم قصير. An arcade football season in your pocket.",
+  "lang": "ar",
+  "dir": "rtl",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#07120c",
+  "theme_color": "#07120c",
+  "categories": ["games", "sports"],
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
